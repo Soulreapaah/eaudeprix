@@ -1,0 +1,36 @@
+{% from "icons.html" import icon %}
+{# a shop's tile in the price list: its initials #}
+{% macro shop_logo(name, cls='pc-sx') %}<span class="o-logo {{ cls }}" aria-hidden="true">{{ name | short }}</span>{% endmacro %}
+
+{# what a perfume is, in one short line: kind, volume and for whom #}
+{% macro facts_line(s) %}{% set bits = [s.kind, s.ml | ml, {'dames': 'Dames', 'heren': 'Heren', 'unisex': 'Unisex'}[s.gender]] | select | list %}{{ bits | join(' · ') }}{% endmacro %}
+
+{# The product card, the same everywhere (static/app.js builds the same card on the search page): the bottle's photo with at
+   most one label, the name, brand and kind, the lowest price with the number of shops, and one red button to the cheapest
+   shop (a light one to our page when no shop has it in stock). #}
+{% macro card(v, loc, kind=none) %}
+{% set s = v.s %}{% set b = v.best %}{% set href = url(product_path(loc.code, s)) %}{% set label = v.label %}
+{# a row about price differences shows the difference on every card, whatever the card's own label is #}
+{% if kind == 'spread' and v.spread %}{% set label = ((v.spread | eur(0)) ~ ' verschil', 'blue') %}{% endif %}
+<article class="pcard pcard-v5" data-n="{{ s.n }}" data-price="{{ b.total if b else '' }}" data-spread="{{ v.spread or '' }}" data-rank="{{ s.rank }}" data-name="{{ s.name }}" data-deal="{{ '%.1f' | format(v.deal or 0) }}">
+  <div class="pcard-media">
+    <a class="pcard-img" href="{{ href }}" tabindex="-1" aria-hidden="true">{% if s.img %}<img src="{{ s.img }}" alt="{{ s.name }}" loading="lazy" width="240" height="180" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:{{ s.brand | tojson | forceescape }}}))">{% else %}<span>{{ s.brand }}</span>{% endif %}</a>
+    {% if label %}<span class="tag tag-{{ label[1] }} pcard-label">{{ label[0] }}</span>{% endif %}
+  </div>
+  <h3 class="pcard-t"><a href="{{ href }}">{{ s.name }}</a></h3>
+  <p class="pcard-meta"><span class="pcard-theme">{{ s.brand }}</span>{% if s.kind %}<span class="pcard-no">&nbsp;· {{ s.kind }}</span>{% endif %}</p>
+  <div class="pq">
+    <ul class="pq-rows">{% if b %}
+      <li class="pq-row"><span class="pq-pp"><b class="pq-p">{{ b.total | eur }}</b></span><span class="pq-at">{% if v.n_shops > 1 %}laagste van {{ v.n_shops }} winkels{% else %}bij {{ b.shop.name }}{% endif %}</span><a class="btn btn-primary pq-btn" data-go="{{ b.shop.name }}|{{ loc.country }}" href="{{ b.url }}" rel="{{ 'sponsored ' if b.paid }}nofollow noopener" target="_blank" aria-label="Naar {{ b.shop.name }}, {{ b.total | eur }}"><span class="pq-btn-l">Naar {{ b.shop.name }}</span>{{ icon('external') }}</a></li>
+    {% else %}
+      <li class="pq-row is-none"><span class="pq-na">Nu niet op voorraad</span><a class="btn btn-secondary pq-btn" href="{{ href }}"><span class="pq-btn-l">Bekijk prijzen</span>{{ icon('arrow') }}</a></li>
+    {% endif %}</ul>
+  </div>
+</article>
+{% endmacro %}
+
+{# a row of cards that scrolls sideways, with arrows on a wide screen #}
+{% macro row(id, title, items, loc, more=none, sub=none, kind=none) %}
+<section class="sec" data-row aria-labelledby="h-{{ id }}"><div class="sec-head"><div><h2 id="h-{{ id }}">{{ title }}</h2>{% if sub %}<p class="sec-sub">{{ sub }}</p>{% endif %}</div><div class="sec-tools">{% if more %}<a href="{{ more[1] }}">{{ more[0] }}{{ icon('arrow') }}</a>{% endif %}<span class="row-nav"><button type="button" class="btn btn-icon btn-sm row-prev" aria-label="Vorige" aria-controls="rij-{{ id }}">{{ icon('arrow') }}</button><button type="button" class="btn btn-icon btn-sm row-next" aria-label="Volgende" aria-controls="rij-{{ id }}">{{ icon('arrow') }}</button></span></div></div>
+  <div class="rlist rlist-row" id="rij-{{ id }}">{% for v in items %}{{ card(v, loc, kind) }}{% endfor %}</div></section>
+{% endmacro %}

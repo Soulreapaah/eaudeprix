@@ -1,0 +1,65 @@
+{
+ "_note": "Instellingen van Eau de Prix (eaudeprix.com). base_url is het adres tot het eigen domein actief is; eaudeprix.cloud zet het echte adres per run (CF_LIVE_BASE_URL).",
+ "name": "Eau de Prix",
+ "tagline": "Parfumprijzen vergelijken",
+ "base_url": "https://eaudeprix.pages.dev",
+ "domain": "eaudeprix.com",
+ "contact_email": "info@eaudeprix.com",
+ "company": {
+  "name": "Mavitec BV",
+  "legal_form": "besloten vennootschap",
+  "seat": "Vlinderhof 16, 9180 Lokeren",
+  "enterprise_number": "BE 1009.565.013",
+  "vat": "BE 1009.565.013",
+  "rpr": "RPR Gent, afdeling Dendermonde",
+  "email": "info@eaudeprix.com"
+ },
+ "bot_user_agent": "EauDePrixBot/0.1 (+{base_url}/nl-be/hoe-we-vergelijken/)",
+ "indexnow_key": "d559a5328171c2f35d61ef93e5c99e42",
+ "google_site_verification": "",
+ "verification_meta": [],
+ "same_as": [],
+ "locales": [
+  {
+   "code": "nl-be",
+   "country": "BE",
+   "lang": "nl",
+   "country_name": "België",
+   "currency": "EUR",
+   "lang_name": "Nederlands"
+  },
+  {
+   "code": "nl-nl",
+   "country": "NL",
+   "lang": "nl",
+   "country_name": "Nederland",
+   "currency": "EUR",
+   "lang_name": "Nederlands"
+  }
+ ],
+ "catalog": {
+  "_note": "bol-categorieën (Marketing Catalog API, /products/lists/popular), nagekeken op bol.com 3 dec 2026: Damesparfum 12429, Herenparfum 12432, Unisexparfum 73201. 50 producten per pagina.",
+  "categories": [
+   {
+    "id": "12429",
+    "gender": "dames"
+   },
+   {
+    "id": "12432",
+    "gender": "heren"
+   },
+   {
+    "id": "73201",
+    "gender": "unisex"
+   }
+  ],
+  "countries": [
+   "BE",
+   "NL"
+  ],
+  "max_pages": 8,
+  "max_details_per_run": 1500
+ },
+ "index_min_shops": 2,
+ "stale_hours": 96
+}

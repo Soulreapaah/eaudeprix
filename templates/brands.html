@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Alle parfummerken: prijzen vergelijken | {{ site.name }}{% endblock %}
+{% block description %}Alle parfummerken die we in {{ loc.country_name }} vergelijken{% set tn = brands[:3] | map('first') | list %}{% if tn | length > 1 %}, zoals {{ tn[:-1] | join(', ') }} en {{ tn[-1] }}{% endif %}. Per merk de parfums met hun laagste prijs van vandaag.{% endblock %}
+{% block content %}
+<h1 class="h-page">Parfummerken</h1>
+{% if brands %}<div class="theme-grid mt">{% for name, items in brands %}{% set n = items | selectattr('best') | list | length %}<a class="theme-tile" href="{{ url('/' ~ loc.code ~ '/merk/' ~ (name | slug) ~ '/') }}"><span class="tt-name">{{ name }}</span><span class="tt-n">{{ n }} {{ 'parfum' if n == 1 else 'parfums' }} met een prijs</span></a>{% endfor %}</div>
+{% else %}<div class="empty mt">Nog geen merken: de eerste prijzen komen eraan.</div>{% endif %}
+{% endblock %}

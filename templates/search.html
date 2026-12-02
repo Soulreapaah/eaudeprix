@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Alle parfums | {{ site.name }}{% endblock %}
+{% block content %}
+<h1 class="h-page" id="search-title">Alle parfums</h1>
+<div class="srch">
+  <aside class="srch-side" id="filter-panel">
+    <form class="filters" id="search-filters" aria-label="Filters" onsubmit="return false">
+      <div class="filters-h"><b>Filters</b><button type="button" class="btn btn-ghost btn-sm js-filter-reset">Wis alles</button></div>
+      <label>Merk<select name="merk"><option value="">Alle merken</option>{% for name, items in brands | sort(attribute='0') %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</select></label>
+      <label>Voor<select name="voor"><option value="">Iedereen</option><option value="dames">Dames</option><option value="heren">Heren</option><option value="unisex">Unisex</option></select></label>
+      <label>Soort<select name="soort"><option value="">Alle soorten</option>{% for k in ['Eau de Parfum', 'Eau de Toilette', 'Extrait de Parfum', 'Eau de Cologne', 'Elixir'] %}<option value="{{ k }}">{{ k }}</option>{% endfor %}</select></label>
+      <div class="f-two"><label>Prijs van (€)<input type="number" name="min" min="0" step="1" inputmode="numeric" placeholder="0"></label><label>tot (€)<input type="number" name="max" min="1" step="1" inputmode="numeric" placeholder="geen"></label></div>
+      <label class="tog"><input type="checkbox" name="stock" value="1"> Alleen met een prijs</label>
+      <label class="tog"><input type="checkbox" name="multi" value="1"> Bij minstens 2 winkels</label>
+      <button type="button" class="btn btn-block js-filter-done">Toon de parfums</button>
+    </form>
+  </aside>
+  <div class="srch-main">
+    <div class="srch-bar"><p class="res-count" id="res-count" aria-live="polite"></p><button type="button" class="btn js-filter-open" aria-expanded="false" aria-controls="filter-panel">{{ icon('filter') }}Filters<span class="count js-filter-n" hidden></span></button></div>
+    <div class="sortbar" role="radiogroup" aria-label="Sorteren"><span class="l">Sorteer</span>{% for k, l in SORTS %}<label class="chip"><input class="sr" type="radio" name="sort" value="{{ k or 'rel' }}" form="search-filters"{{ ' checked' if loop.first }}>{{ l }}</label>{% endfor %}</div>
+    <div class="rlist" id="search-results" data-index="{{ url('/' ~ loc.code ~ '/search-index.json') }}" data-country="{{ loc.country }}"><noscript><div class="empty">Zoeken en filteren werkt met JavaScript. Je kan ook bladeren via <a href="{{ url('/' ~ loc.code ~ '/merken/') }}">de merken</a>.</div></noscript></div>
+    <p class="mt"><button type="button" class="btn" id="search-more" hidden>Toon meer</button></p>
+  </div>
+</div>
+{% endblock %}

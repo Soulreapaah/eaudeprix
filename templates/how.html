@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Hoe we parfumprijzen vergelijken | {{ site.name }}{% endblock %}
+{% block description %}Zo vergelijken we parfumprijzen in {{ loc.country_name }}: dezelfde fles op EAN, welke winkels, de volgorde, wanneer we een prijs goed noemen en hoe we geld verdienen.{% endblock %}
+{% block footer_affiliate %}{% endblock %}
+{% block content %}
+<article class="prose page-card">
+<h1 class="h-page">Hoe we vergelijken</h1>
+<h2>Dezelfde fles</h2>
+<p>We vergelijken op EAN: het nummer onder de streepjescode. Zo vergelijken we altijd exact dezelfde fles: hetzelfde merk, dezelfde geur, dezelfde soort (bijvoorbeeld eau de parfum of eau de toilette) en dezelfde inhoud. Giftsets, testers, staaltjes en verpakkingen met meerdere flesjes laten we weg, want die zijn niet in elke winkel hetzelfde.</p>
+<h2>Volgorde</h2>
+<p>De goedkoopste winkel staat bovenaan. De verzendkosten naar {{ loc.country_name }} tellen mee als de winkel ze op haar eigen site bekendmaakt, alsof je alleen die fles bestelt. Kennen we ze niet, dan staat er “Verzending niet bekend” en vergelijken we de prijs zonder verzending. Een winkel kan geen plaats in de volgorde kopen.</p>
+<h2>Waar de prijzen vandaan komen</h2>
+<p>Van bol krijgen we de gegevens via de API van het partnerprogramma van bol; bij die prijzen staat “Gegevens van bol”. Van andere winkels lezen we de productlijst die ze via hun partnerprogramma aan vergelijkers geven (bij Awin of Daisycon). We halen zelf geen winkelpagina's op. We werken de prijzen een paar keer per dag bij en tonen alleen prijzen die we de laatste {{ site.stale_hours | int }} uur controleerden (bij bol de laatste 36 uur).</p>
+<h2 id="winkels">Winkels in {{ loc.country_name }}</h2>
+<p>{% if shops_live %}Met prijzen vandaag: {{ shops_live | join(', ') }}.{% else %}De eerste prijzen komen eraan.{% endif %} We vergelijken dus niet de hele markt.{% if site.contact_email %} Ben je een parfumwinkel en wil je erbij? Mail naar {{ site.contact_email }}.{% endif %}</p>
+<h2>Wanneer is een prijs goed?</h2>
+<p>Parfum heeft geen adviesprijs waar we op kunnen bouwen, dus vergelijken we met wat we zelf gemeten hebben. Na 14 dagen meten geven we een oordeel: <strong>Laagste prijs ooit</strong> (de laagste prijs die we voor deze fles in {{ loc.country_name }} zagen), <strong>onder gemiddeld</strong> (minstens 8% onder het gemiddelde van de laatste 90 dagen), <strong>Normale prijs</strong> of <strong>Boven gemiddeld</strong> (meer dan 5% boven dat gemiddelde). Zonder 14 dagen metingen geven we geen oordeel.</p>
+<h2 id="geld">Hoe we geld verdienen</h2>
+<p>{{ site.name }} is gratis. We verdienen aan partnerlinks: koop je via onze link bij een partnerwinkel, dan betaalt die winkel ons een kleine commissie. Jij betaalt niets extra. Een commissie verandert niets aan de volgorde, en we verkopen geen gegevens.</p>
+<p>{{ site.name }} is van {{ site.company.name }} en is onafhankelijk van alle winkels en merken. Je koopt altijd bij de winkel zelf, tegen de prijs en de voorwaarden op haar eigen site. Vragen over je bestelling of levering stel je aan die winkel.</p>
+<h2>Fout gezien?</h2>
+<p>Klopt een prijs, foto of naam niet?{% if site.contact_email %} Mail naar {{ site.contact_email }}, met de link naar de pagina.{% endif %} We passen het zo snel mogelijk aan.</p>
+</article>
+{% endblock %}

@@ -1,0 +1,35 @@
+/* Eau de Prix: the design system of Clikkaboo (base.css), in its own colours. Deep plum for the header, the footer and the
+   links; a rose-red for the one main action per block; champagne for the menu bar and the accents. Green stays the colour of
+   an advantage (lowest price, saving). Only colour variables and a few blocks of its own; everything else is base.css. */
+:root{
+  --bg:#fbf8f7; --surface:#ffffff; --panel:#f6eff1; --panel-2:#ede3e7; --panel-3:#e1d4da; --panel-4:#d3c3cb; --zebra:#fbf7f8;
+  --ink:#1f1520; --ink-2:#5d5060; --muted:#5d5060;
+  --head-bg:#3a1834; --band:#3a1834; --band-2:#2b1127; --band-btn:#4b2344; --band-ink:#ead8e5;
+  --cta:#b3264f; --cta-hover:#8e1b3e; --red:#8e1b3e; --red-2:#b3264f; --red-soft:#fbe3ea; --red-dot:#c8305c;
+  --blue:#7a2f6b; --blue-2:#7a2f6b; --blue-dark:#5a2150; --blue-soft:#f3e1ee; --blue-tint:#faf2f7;
+  --yellow:#ecd29a; --yellow-ink:#4a3600; --yellow-soft:#fbf1d8; --rrp:#e3b75c; --orange-dot:#d9922b;
+  --line:#e7dce1; --line-2:#d9cad2; --outline:#8e6f7f;
+  --field-line:#7a6b78;
+  --scrim:rgba(31,21,32,.45);
+  --shadow:0 1px 2px rgba(31,21,32,.05); --shadow-pop:0 4px 16px rgba(31,21,32,.08); --shadow-cta:0 1px 2px rgba(142,27,62,.25);
+}
+::selection{background:var(--yellow);color:var(--yellow-ink)}
+/* the menu bar: champagne with dark text; the deals pill in plum */
+.nav{background:linear-gradient(90deg,#efd9a8,#f4e4c1)}
+.nav-pill{background:var(--band)}
+/* the start page */
+.home-intro h1{letter-spacing:-.015em}
+.home-how .how-list{list-style:none;margin:10px 0 8px;padding:0;display:grid;gap:10px}
+@media (min-width:768px){.home-how .how-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.home-how .how-list li{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:14px 16px;color:var(--ink-2)}
+.home-how .how-list b{display:block;color:var(--ink);margin-bottom:2px}
+/* the product page: "n winkels vergeleken" next to the price, in plum instead of the green saving stamp */
+.sp-stamp.sp-shops{border-color:var(--blue);background:var(--blue-tint);color:var(--blue);transform:none}
+.pcard-img{background:#fff}
+.sp-photo .sp-img img{object-fit:contain;background:#fff}
+.o-logo{background:var(--blue-soft);color:var(--blue-dark);font-size:11px;letter-spacing:.02em}
+.sp-judge.j-ok{color:var(--ink-2)}
+/* a sideways row is a flex box, not a grid: there the card is a plain column, so a name of three lines (perfume names are
+   long) pushes the lines under it down instead of running over them */
+.rlist.rlist-row>.pcard-v5{display:flex}
+.rlist.rlist-row>.pcard-v5>.pq{margin-top:auto}

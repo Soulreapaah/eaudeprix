@@ -1,0 +1,230 @@
+{
+ "_note": "Winkels van Eau de Prix. Geen crawler: prijzen komen uit de bol-API en uit affiliatefeeds op EAN (eaudeprix/sources). Een winkel met een feed doet pas mee zodra het geheim van die feed bestaat (AWIN_FEED, DAISYCON_FEED) en de winkel ons heeft goedgekeurd; tot dan levert hij niets en wordt hij niet getoond. Handelaars in een feed die hier niet staan, worden vanzelf een winkel (data/auto_shops.json). Verzendkosten tellen pas mee als de site van de winkel ze bevestigt (verified/free_verified); tot dan 'Verzending niet bekend'. De merchant-patronen zijn de namen zoals Awin ze toont (merchant-profielen 3 dec 2026); het rapport van een run noemt een handelaar die geen patroon vindt.",
+ "shops": [
+  {
+   "id": "bol",
+   "trusted": true,
+   "name": "bol",
+   "kind": "generic",
+   "enabled": true,
+   "affiliate": true,
+   "_checked": "Alleen via de Marketing Catalog API van het bol-partnerprogramma (eaudeprix/sources/bolapi.py), zodra de secrets BOL_CLIENT_ID en BOL_CLIENT_SECRET bestaan; partnerlinks met BOL_SITE_ID (de site-ID van eaudeprix.com in het partneraccount). Nooit eigen ophaling van bol-pagina's (partnervoorwaarden art. 2.6 g).",
+   "countries": {
+    "BE": {
+     "base": "https://www.bol.com/be/nl/",
+     "bol_api": true,
+     "ship_fee": 2.99,
+     "free_from": 25,
+     "verified": false,
+     "free_verified": true,
+     "delivery": "1-2 werkdagen",
+     "_checked": "15 nov 2026 (overgenomen van Clikkaboo), bol.com klantenservice 'Bezorgopties en -kosten': vanaf € 25 geen verzendkosten; onder € 25 € 2,99 als bol verzendt, geen extra kosten als een partner verzendt. We zien de verkoper niet, dus onder € 25 is de verzending onbekend."
+    },
+    "NL": {
+     "base": "https://www.bol.com/nl/nl/",
+     "bol_api": true,
+     "ship_fee": 2.99,
+     "free_from": 25,
+     "verified": false,
+     "free_verified": true,
+     "delivery": "1-2 werkdagen",
+     "_checked": "15 nov 2026 (overgenomen van Clikkaboo), bol.com klantenservice 'Bezorgopties en -kosten': vanaf € 25 geen verzendkosten; onder € 25 € 2,99 als bol verzendt, geen extra kosten als een partner verzendt. We zien de verkoper niet, dus onder € 25 is de verzending onbekend."
+    }
+   },
+   "max_age_hours": 36,
+   "source_note": "Gegevens van bol, je bestelt bij bol",
+   "_bol_terms": "Partnervoorwaarden bol (26 feb 2026, nagekeken voor Clikkaboo op 15 nov 2026): art. 3.6 en API 3.7 prijzen actueel -> een bol-prijs ouder dan 36 uur tonen we niet; API 3.1 vermelden dat de gegevens van bol komen -> source_note bij elke bol-rij; art. 2.6 g geen spider."
+  },
+  {
+   "id": "iciparisxl",
+   "name": "ICI PARIS XL",
+   "kind": "generic",
+   "enabled": true,
+   "affiliate": true,
+   "_checked": "Awin: ICI PARIS XL BE (16320) en ICI PARIS XL NL (16319), 30 dagen cookie. Nog aan te vragen.",
+   "countries": {
+    "BE": {
+     "base": "https://www.iciparisxl.be",
+     "feed": {
+      "env": "AWIN_FEED",
+      "merchant": "^ici\\s*paris\\s*xl.*\\bbe\\b"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    },
+    "NL": {
+     "base": "https://www.iciparisxl.nl",
+     "feed": {
+      "env": "AWIN_FEED",
+      "merchant": "^ici\\s*paris\\s*xl.*\\bnl\\b"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    }
+   }
+  },
+  {
+   "id": "douglas",
+   "name": "Douglas",
+   "kind": "generic",
+   "enabled": true,
+   "affiliate": true,
+   "_checked": "Awin: Douglas_BE (27022) en Douglas_NL (8391), 30 dagen cookie. Nog aan te vragen.",
+   "countries": {
+    "BE": {
+     "base": "https://www.douglas.be",
+     "feed": {
+      "env": "AWIN_FEED",
+      "merchant": "^douglas[\\s_-]*be\\b"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    },
+    "NL": {
+     "base": "https://www.douglas.nl",
+     "feed": {
+      "env": "AWIN_FEED",
+      "merchant": "^douglas[\\s_-]*nl\\b"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    }
+   }
+  },
+  {
+   "id": "parfumdreams",
+   "name": "Parfumdreams",
+   "kind": "generic",
+   "enabled": true,
+   "affiliate": true,
+   "_checked": "Awin: Parfumdreams BE (84311) en NL, 30 dagen cookie; alleen vouchers uit het programma. Nog aan te vragen.",
+   "countries": {
+    "BE": {
+     "base": "https://www.parfumdreams.be",
+     "feed": {
+      "env": "AWIN_FEED",
+      "merchant": "^parfumdreams.*\\bbe\\b"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    },
+    "NL": {
+     "base": "https://www.parfumdreams.nl",
+     "feed": {
+      "env": "AWIN_FEED",
+      "merchant": "^parfumdreams.*\\bnl\\b"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    }
+   }
+  },
+  {
+   "id": "flaconi",
+   "name": "Flaconi",
+   "kind": "generic",
+   "enabled": true,
+   "affiliate": true,
+   "_checked": "Awin: Flaconi BE (104791) en NL (104793), 30 dagen cookie; productfeeds volledig en actueel tonen (voorwaarden). Nog aan te vragen.",
+   "countries": {
+    "BE": {
+     "base": "https://www.flaconi.be",
+     "feed": {
+      "env": "AWIN_FEED",
+      "merchant": "^flaconi.*\\bbe\\b"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    },
+    "NL": {
+     "base": "https://www.flaconi.nl",
+     "feed": {
+      "env": "AWIN_FEED",
+      "merchant": "^flaconi.*\\bnl\\b"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    }
+   }
+  },
+  {
+   "id": "lookfantastic",
+   "name": "Lookfantastic",
+   "kind": "generic",
+   "enabled": true,
+   "affiliate": true,
+   "_checked": "Awin (lookfantastic.nl/info/affiliates). Nog aan te vragen.",
+   "countries": {
+    "NL": {
+     "base": "https://www.lookfantastic.nl",
+     "feed": {
+      "env": "AWIN_FEED",
+      "merchant": "^lookfantastic.*\\bnl\\b"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    }
+   }
+  },
+  {
+   "id": "parfumania",
+   "name": "Parfumania",
+   "kind": "generic",
+   "enabled": true,
+   "affiliate": true,
+   "_checked": "Daisycon: Parfumania (16384), 4% commissie. Nog aan te vragen.",
+   "countries": {
+    "NL": {
+     "base": "https://www.parfumania.nl",
+     "feed": {
+      "env": "DAISYCON_FEED",
+      "merchant": "parfumania"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    }
+   }
+  },
+  {
+   "id": "deloox",
+   "name": "Deloox",
+   "kind": "generic",
+   "enabled": true,
+   "affiliate": true,
+   "_checked": "Daisycon: Deloox (NL) (12916). Nog aan te vragen.",
+   "countries": {
+    "NL": {
+     "base": "https://www.deloox.nl",
+     "feed": {
+      "env": "DAISYCON_FEED",
+      "merchant": "deloox.*\\bnl\\b|^deloox$"
+     },
+     "ship_fee": 0,
+     "free_from": 0,
+     "verified": false,
+     "delivery": ""
+    }
+   }
+  }
+ ]
+}

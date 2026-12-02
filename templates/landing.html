@@ -1,0 +1,8 @@
+<!doctype html>
+{# "/" has no page of its own: Cloudflare sends it to the first country (_redirects); this file is the fallback. #}
+{% from "logo.html" import favicon_link %}
+<html lang="nl"><head><meta charset="utf-8"><title>{{ site.name }}</title>
+{{ favicon_link() }}
+<link rel="canonical" href="{{ canonical }}"><meta http-equiv="refresh" content="0; url={{ to }}"><meta name="robots" content="noindex">
+{% for m in site.verification_meta or [] %}<meta name="{{ m.name }}" content="{{ m.content }}">{% endfor %}
+</head><body><p><a href="{{ to }}">Naar {{ site.name }}</a></p></body></html>

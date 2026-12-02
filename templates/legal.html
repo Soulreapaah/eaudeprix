@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Juridische info | {{ site.name }}{% endblock %}
+{% block description %}Wie {{ site.name }} maakt, en wat je mag verwachten van de prijzen, de links en de merknamen op deze site.{% endblock %}
+{% block footer_affiliate %}{% endblock %}
+{% block content %}
+<article class="prose page-card">
+<h1 class="h-page">Juridische info</h1>
+<h2>Onderneming</h2>
+<dl class="specs legal-co">
+  {% for label, value, missing in company %}<div><dt>{{ label }}</dt><dd{% if missing %} class="legal-missing"{% endif %}>{% if label == 'E-mail' and not missing %}<a href="mailto:{{ value }}">{{ value }}</a>{% else %}{{ value }}{% endif %}</dd></div>
+  {% endfor %}
+</dl>
+<h2>Disclaimer</h2>
+<ul>
+  <li>Prijzen, levertijd en voorraad zijn informatief en volgens de winkel. Ze kunnen intussen veranderd zijn: controleer ze bij de winkel.</li>
+  <li>Via partnerlinks kunnen we een commissie krijgen. Dat kost je niets extra en verandert de volgorde niet. Zie <a href="{{ url('/' ~ loc.code ~ '/hoe-we-vergelijken/#geld') }}">Hoe we geld verdienen</a>.</li>
+  <li>Merknamen en productfoto's zijn van hun eigenaars. We gebruiken ze alleen om te tonen welk product we vergelijken; {{ site.name }} is niet verbonden met die merken.</li>
+  <li>Voor fouten in gegevens van derden, zoals winkels en partnernetwerken, zijn we niet aansprakelijk.</li>
+</ul>
+</article>
+{% endblock %}

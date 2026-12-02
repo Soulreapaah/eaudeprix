@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros.html" import row %}
+{% from "icons.html" import icon %}
+{% block title %}Parfum vergelijken in {{ loc.country_name }}: laagste prijs per fles | {{ site.name }}{% endblock %}
+{% block description %}Gratis parfumprijsvergelijker voor {{ loc.country_name }}: vergelijk de prijs van {{ n_products | nl_int }} parfums bij {{ n_shops }} {{ 'winkel' if n_shops == 1 else 'winkels' }}, met prijsgeschiedenis en de laagste prijs ooit.{% endblock %}
+{% block head %}{% set org_id = site_url ~ "#organisatie" %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "Organization", "@id": org_id, "name": site.name, "alternateName": site.domain, "legalName": company_name, "url": site_url, "logo": site_url ~ "icon-512.png", "email": site.contact_email, "description": "Gratis parfumprijsvergelijker voor België en Nederland"} | tojson }}</script>
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": site.name, "alternateName": site.domain, "url": site_url, "inLanguage": loc.lang ~ "-" ~ loc.country, "publisher": {"@id": org_id}} | tojson }}</script>{% endblock %}
+{% block content %}
+{% set base = '/' ~ loc.code ~ '/' %}
+<section class="home-intro">
+  <h1>Parfum vergelijken in {{ loc.country_name }}</h1>
+  <p class="home-sub">Dezelfde fles, de laagste prijs · {{ n_products | nl_int }} parfums · {{ n_shops }} {{ 'winkel' if n_shops == 1 else 'winkels' }}{% if updated %} · bijgewerkt {{ updated | nl_datetime }}{% endif %}</p>
+</section>
+
+<nav class="chip-row bleed" aria-label="Snel naar">
+  <span class="chip-row-l" aria-hidden="true">Voor</span>{% for g, label, slug in genders %}<a class="chip" href="{{ url(base ~ slug ~ '/') }}">{{ label }}</a>{% endfor %}<a class="chip" href="{{ url(base ~ 'deals/') }}">Deals</a>
+</nav>
+
+{% if not n_products %}
+<div class="state mt"><span class="state-ic" aria-hidden="true">{{ icon('store') }}</span><div><b>De eerste prijzen komen eraan</b><p>We zijn net begonnen met het verzamelen van parfumprijzen in {{ loc.country_name }}. Binnen een dag staan hier de eerste parfums met hun prijs.</p></div></div>
+{% endif %}
+
+{% if spread %}{{ row('verschil', 'Grootste prijsverschil', spread, loc, ('Alle deals', url(base ~ 'deals/')), 'Hier scheelt de goedkoopste winkel het meest met de duurste', 'spread') }}{% endif %}
+{% if drops %}{{ row('deals', 'Nu onder hun gemiddelde prijs', drops, loc, ('Alle deals', url(base ~ 'deals/')), 'Vergeleken met het gemiddelde van de laatste 90 dagen') }}{% endif %}
+{% for label, slug, items in gender_rows %}{{ row(slug, 'Populair: ' ~ label | lower, items, loc, ('Alle ' ~ label | lower, url(base ~ slug ~ '/'))) }}{% endfor %}
+
+{% if brands %}
+<section class="sec"><div class="sec-head"><h2>Merken</h2><a href="{{ url(base ~ 'merken/') }}">Alle merken{{ icon('arrow') }}</a></div>
+  <nav class="chip-row bleed" aria-label="Merken">{% for name, items in brands %}<a class="chip" href="{{ url(base ~ 'merk/' ~ (name | slug) ~ '/') }}">{{ name }}</a>{% endfor %}</nav></section>
+{% endif %}
+
+<section class="sec home-how" aria-labelledby="h-how">
+  <h2 id="h-how">Zo vergelijken we</h2>
+  <ul class="how-list">
+    <li><b>Dezelfde fles.</b> We vergelijken op EAN, de streepjescode: zelfde merk, geur, soort en inhoud. Geen giftsets of testers.</li>
+    <li><b>Laagste prijs eerst.</b> Met de verzendkosten erbij als de winkel ze bekendmaakt. Een winkel kan geen plaats kopen.</li>
+    <li><b>Prijsgeschiedenis.</b> We meten elke dag, zodat je ziet of een prijs echt laag is.</li>
+  </ul>
+  <p class="fine"><a href="{{ url(base ~ 'hoe-we-vergelijken/') }}">Meer over hoe we vergelijken</a></p>
+</section>
+{% endblock %}
