@@ -32,4 +32,4 @@
 /* a sideways row is a flex box, not a grid: there the card is a plain column, so a name of three lines (perfume names are
    long) pushes the lines under it down instead of running over them */
 .rlist.rlist-row>.pcard-v5{display:flex}
-.rlist.rlist-row>.pcard-v5>.pq{margin-top:auto}
+.rlist.rlist-row>.pcard-v5>.pq{margin-top:auto;align-self:stretch} /* base.css aligns it to the start, which in a column makes it as narrow as its text */
