@@ -22,32 +22,83 @@ from .util import CACHE, DATA, load_json, log, save_json, setup_logging, site_co
 CATALOG = DATA / "catalog.json"
 SPECS = CACHE / "bol_specs.json"  # EAN -> {"brand", "volume", "kind", "title", "img"} from /products/{ean}
 
+# Version of the title rules below. A higher number re-reads every stored product once (names, brands and slugs can
+# change then); between versions a product keeps its slug, so its address stays the same.
+PARSER = 2
+
 # the kind of perfume, most specific first; each pattern is matched on the lowercased title or specification
 KINDS = [
-    (r"extrait\s+de\s+parfum|\bextrait\b", "Extrait de Parfum"),
-    (r"eau\s+de\s+parfum|\bedp\b", "Eau de Parfum"),
+    (r"extrait\s+de\s+parfum|\bextrait\b|parfumextract", "Extrait de Parfum"),
+    (r"eau\s+de\s+a?parfum|eau\s+de\s+perfume|\bedp\b", "Eau de Parfum"),
     (r"eau\s+de\s+toilette|\bedt\b", "Eau de Toilette"),
-    (r"eau\s+de\s+cologne|\bedc\b|\bcologne\b", "Eau de Cologne"),
+    (r"eau\s+de\s+cologne|agua\s+de\s+colonia|\bedc\b|\bcologne\b", "Eau de Cologne"),
     (r"eau\s+fra[iî]che", "Eau Fraîche"),
     (r"\belixir\b", "Elixir"),
-    (r"\bparfum\s*mist\b|\bbody\s*mist\b|\bhair\s*mist\b", "Mist"),
+    (r"parfum\s*olie|perfume\s*oil|parfum\s*oil|\battar\b", "Parfumolie"),
+    (r"hair\s*perfume|haarparfum", "Haarparfum"),
+    (r"(?:\bhair\s*(?:&|and|en)\s*)?\b(?:(?:body|parfum|perfume|fragrance|hair)\s*)*mist\b|geurmist|body\s*spray|bodyspray|"
+     r"lichaamsspray", "Mist"),
+    (r"after\s*shave|aftershave", "Aftershave"),
+    (r"\bpure\s+parfum\b|\bparfum\s+intense\b|\bparfum\s+spray\b", "Parfum"),
 ]
-# not one bottle of one perfume: not compared
-SKIP = re.compile(r"gift\s*set|giftset|geschenk|cadeauset|cadeau\s*set|coffret|\bset\b|\btester\b|\bsample|proefje|"
+# not one bottle of one perfume (sets, multipacks, testers) or no perfume at all (creams, deodorants): not compared
+SKIP = re.compile(r"gift\s*set|giftset|geschenk|cadeauset|cadeau\s*set|coffret|\bset\b|parfumset|\btester\b|\bsample|proefje|"
                   r"miniatu|\bmini\b|travel\s*(?:set|spray)|reisverpakking|\brefill|navulling|\bnavul|\bbundel|\bbundle|"
-                  r"\b\d+\s*x\s*\d+\s*ml|\b\d+\s*stuks|\bpakket|\+\s*\w", re.I)
+                  r"\b\d+\s*x\s*\d+\s*(?:ml|gr?|gram)\b|\d\s*ml\s*x\s*\d+|^\s*\d+\s*x\s|\b\d+\s*stuks?\b|\bpakket|\+\s*\w|"
+                  r"\d+\s*onderdelen|\d+[\s-]*delig|dubbelverpakking|duo\s*-?\s*pack|\b\d+\s*-?\s*pack\b|voordeelverpakking|"
+                  r"\bspf\s*\d|\bserum\b|deodorant|\bdeo\b|deo\s*spray|anti-?\s*perspirant|antitranspirant|roll[\s-]?on\b|"
+                  r"styling|hair\s*spray|haarlak|conditioner|shampoo|douchegel|shower\s*gel|body\s*lotion|bodylotion|"
+                  r"zelfbruin|self[\s-]?tan|tanning|travalo|atomi[sz]er", re.I)
+# no perfume either, unless the title also names a kind of perfume ('Khadlaj Cream Velvet - Eau de Parfum' is one)
+SKIP_UNLESS_KIND = re.compile(r"\bcr[eèé]me\b|\bcream\b|\bcrema\b|\blotion\b|\bgel\b|\bzeep\b|\bsoap\b", re.I)
 VOLUME = re.compile(r"(\d{1,4}(?:[.,]\d{1,2})?)\s*ml\b", re.I)
 # words of a bol title that say nothing about the perfume itself
-NOISE = re.compile(r"\b(?:dames|heren|damesparfum|herenparfum|unisexparfum|unisex|parfum\s+voor\s+(?:dames|heren|vrouwen|mannen)|"
+NOISE = re.compile(r"\b(?:dames|heren|damesparfum|herenparfum|unisexparfum|unisex|uniseks|parfum\s+voor\s+(?:dames|heren|vrouwen|mannen)|"
                    r"voor\s+(?:dames|heren|vrouwen|mannen|hem|haar)|vrouwen|mannen|geur|spray|vaporisateur|natural\s+spray|"
-                   r"verstuiver|nieuw|new|ml)\b", re.I)
-# brands of more than one word, for a title without a brand in its specifications
-BRANDS = ["Yves Saint Laurent", "Dolce & Gabbana", "Carolina Herrera", "Jean Paul Gaultier", "Giorgio Armani", "Hugo Boss",
-          "Calvin Klein", "Tom Ford", "Viktor & Rolf", "Ralph Lauren", "Narciso Rodriguez", "Maison Francis Kurkdjian",
+                   r"verstuiver|nieuw|new|ml|perfume)\b", re.I)
+# brands as the site writes them; a title is matched without regard to case, the longest name first
+BRANDS = ["Yves Saint Laurent", "Dolce & Gabbana", "Carolina Herrera", "Jean Paul Gaultier", "Giorgio Armani", "Emporio Armani",
+          "Hugo Boss", "Calvin Klein", "Tom Ford", "Viktor & Rolf", "Ralph Lauren", "Narciso Rodriguez", "Maison Francis Kurkdjian",
           "Juliette Has a Gun", "Issey Miyake", "Paco Rabanne", "Marc Jacobs", "Jimmy Choo", "Parfums de Marly",
           "Maison Margiela", "Abercrombie & Fitch", "Elizabeth Arden", "Estée Lauder", "Van Cleef & Arpels", "Acqua di Parma",
           "Ariana Grande", "Billie Eilish", "Michael Kors", "Kim Kardashian", "Sol de Janeiro", "Victoria's Secret",
-          "Le Labo", "Bottega Veneta", "Salvatore Ferragamo", "Tommy Hilfiger", "Antonio Banderas", "Nina Ricci"]
+          "Le Labo", "Bottega Veneta", "Salvatore Ferragamo", "Tommy Hilfiger", "Antonio Banderas", "Nina Ricci",
+          "Zadig & Voltaire", "Atelier Rebul", "Atelier Cologne", "Swiss Arabian", "French Avenue", "Fragrance World", "Van Gils",
+          "Laura Biagiotti", "Roberto Cavalli", "Jil Sander", "David Beckham", "Guy Laroche", "Alyssa Ashley", "Bruno Banani",
+          "Al Wataniah", "Al Haramain", "Al Rehab", "Al Maleki", "Escentric Molecules", "Elie Saab", "Lolita Lempicka",
+          "Katy Perry", "Giorgio Beverly Hills", "Britney Spears", "Yves Rocher", "Cristiano Ronaldo", "Creation Lamis",
+          "Daniel Hechter", "Paloma Picasso", "Gloria Vanderbilt", "Charlotte Tilbury", "Philipp Plein", "Gabriela Sabatini",
+          "Scotch & Soda", "By Kilian", "Le Falconé", "Paris Corner", "Paris Royale", "Maison Alhambra", "Maison Asrar",
+          "Maison Karamat", "Collection Prestige Paris", "Collection Privée Paris", "Collection Premium Paris",
+          "Arabiyat Prestige", "Karl Lagerfeld", "El Nabil", "Ahmed Al Maghribi", "Al Ezz Oud", "Spiritual Sky", "Pendora Scents",
+          "Gulf Orchid", "Blue Stratos", "Beverly Hills Polo Club", "Mercedes-Benz", "Abdul Samad Al Qurashi", "Ard Al Zaafaran",
+          "Nishane", "Montale", "Mancera", "Initio", "Amouage", "Creed", "Byredo", "Diptyque", "Kilian", "Xerjoff", "Kayali",
+          "500 Cosmetics", "FC Barcelona", "Lattafa", "Afnan", "Armaf", "Rasasi", "Khadlaj", "Rayhaan", "Riiffs", "Bujairami",
+          "Asdaaf", "Volaré", "Barakkat", "Grandeur", "Guess", "Joop!", "Mugler", "Escada", "Mexx", "Valentino", "Versace",
+          "Givenchy", "Davidoff", "Burberry", "Dior", "Gucci", "Cacharel", "Diesel", "4711", "DKNY", "Guerlain", "Azzaro",
+          "Clinique", "Chloé", "Rochas", "Kenzo", "Hermès", "Chanel", "Lancôme", "Adidas", "Dsquared2", "Rituals", "Montblanc",
+          "Lacoste", "Chopard", "Prada", "Moncler", "Lanvin", "Cartier", "Zwitsal", "Cerruti", "Jaguar", "Clarins", "Boucheron",
+          "Lalique", "Reminiscence", "Moschino", "Bvlgari", "Nusuk", "Omerta", "Janzen", "Therme", "Oilily", "Gisou", "Nenuco",
+          "Disney", "Coach", "Bentley", "Police", "Replay", "Benetton", "Nautica", "Shakira", "Naturecan", "Korres",
+          "Roger & Gallet", "Loui Martin", "Convivium Paris", "Ancient Witch"]
+# other spellings of a brand in bol titles
+ALIASES = {"hermes": "Hermès", "chloe": "Chloé", "dsquared²": "Dsquared2", "dsquared": "Dsquared2", "mont blanc": "Montblanc",
+           "rabanne": "Paco Rabanne", "armani": "Giorgio Armani", "armani emporio": "Emporio Armani", "estee lauder": "Estée Lauder",
+           "ralp lauren": "Ralph Lauren", "narciso rodrioguez": "Narciso Rodriguez", "lagerfeld": "Karl Lagerfeld",
+           "cavalli": "Roberto Cavalli", "robert cavalli": "Roberto Cavalli", "just cavalli": "Roberto Cavalli",
+           "laura biagotti": "Laura Biagiotti", "fragance world": "Fragrance World", "riffs": "Riiffs", "hugo": "Hugo Boss",
+           "boss": "Hugo Boss", "joop": "Joop!", "cr7": "Cristiano Ronaldo", "scotch&soda": "Scotch & Soda",
+           "eilish": "Billie Eilish", "collection prestige": "Collection Prestige Paris", "yves saint-laurent": "Yves Saint Laurent",
+           "ysl": "Yves Saint Laurent", "d&g": "Dolce & Gabbana", "bulgari": "Bvlgari", "jpg": "Jean Paul Gaultier",
+           "ck": "Calvin Klein", "carolina herrera ch": "Carolina Herrera"}
+# names too common inside a product name to trust anywhere but at the start of a title ('Mafia Boss - by Bujairami')
+START_ONLY = {"boss", "hugo", "armani", "cavalli", "ck", "jpg", "coach", "police", "replay", "kilian", "4711", "creed",
+              "initio", "montale", "mancera", "disney", "jaguar", "bentley", "guess", "mexx", "reminiscence", "therme"}
+# words that open some titles before the brand ('Damesparfum Eau De Rochas', 'Pour homme Boucheron')
+LEADING = re.compile(r"^(?:damesparfum|herenparfum|unisexparfum|uniseks|unisex|parfums?|perfume|pour|homme|femme|voor|"
+                     r"dames|heren|en|met|nieuw|new)\b[\s\-–:,|]*", re.I)
+LEADING_LINE = re.compile(r"^(?:damesparfum|herenparfum|unisexparfum|uniseks|unisex|parfums?|perfume)\b[\s\-–:,|]*", re.I)
+_BRAND_KEYS = sorted({**{b.lower(): b for b in BRANDS}, **ALIASES}.items(), key=lambda kv: -len(kv[0]))
 
 
 def _clean(text):
@@ -65,6 +116,21 @@ def kind_of(*texts):
     return None
 
 
+def capital_parfum(title):
+    """'Dior Sauvage Parfum - Herenparfum' names the concentration Parfum; a lowercase 'parfum', a title that opens with
+    'Parfum' or 'Parfum voor heren' only says it is a perfume."""
+    t = _clean(title)
+    for m in re.finditer(r"\bParfum\b", t):
+        before = t[:m.start()].rstrip(" -–|,").lower()
+        after = t[m.end():].lstrip(" -–|,").lower()
+        if not before or re.search(r"(?:\bde|dames|heren|unisex|uniseks|kinder)$", before):
+            continue
+        if re.match(r"(?:voor|met|olie|oil|set)\b", after):
+            continue
+        return "Parfum"
+    return None
+
+
 def volume_of(*texts):
     """The volume in ml as a number (100, 7.5) from the first text that has one, else None."""
     for t in texts:
@@ -77,7 +143,8 @@ def volume_of(*texts):
 
 
 def skip_reason(title):
-    m = SKIP.search(_clean(title))
+    t = _clean(title)
+    m = SKIP.search(t) or (SKIP_UNLESS_KIND.search(t) if not kind_of(t) else None)
     return m.group(0) if m else None
 
 
@@ -111,39 +178,104 @@ def specs_of(product):
             "kind": _spec(s, "geurconcentratie", "concentratie", "soort parfum", "parfumtype", "type parfum", "type geur", "geurtype", "soort geur", "producttype")}
 
 
-def brand_of(title, spec_brand=""):
-    b = _clean(spec_brand)
-    if b and b.lower() not in ("onbekend", "unknown", "merkloos", "no brand"):
-        return b
-    t = _clean(title)
-    for name in BRANDS:
-        if t.lower().startswith(name.lower()):
+def _tidy(word):
+    """'GRANDEUR' -> 'Grandeur'; known spellings to the site's ('JOOP!' -> 'Joop!')."""
+    w = _clean(word).strip("-–,|:()")
+    for key, name in _BRAND_KEYS:
+        if w.lower() == key:
             return name
-    first = t.split(" ")[0] if t else ""
-    return first.strip("-–,") or ""
+    return w.capitalize() if w.isupper() and len(w) > 3 and w.replace("!", "").isalpha() else w
 
 
-def line_of(title, brand, kind, volume):
-    """The perfume's own name from a bol title: the title without its brand, volume, kind and the words that only say who
-    it is for. 'Dior Sauvage 100 ml - Eau de Toilette - Herenparfum' -> 'Sauvage'."""
+def _at(text, key):
+    """Where brand key stands in text as whole words (lowercased text), or -1."""
+    m = re.search(r"(?<![\w&])" + re.escape(key) + r"(?![\w&])", text)
+    return m.start() if m else -1
+
+
+def brand_hit(title, spec_brand=""):
+    """(brand, start, end): the brand of a bol title and where the title names it (start = end = 0 when it does not).
+    In order: the brand in bol's specifications; a known brand at the start (after words like 'Damesparfum'); a known
+    brand further on ('Peace & Love - Lattafa'), but never one that a dupe says it is 'inspired by'; 'by X'; the first word."""
     t = _clean(title)
-    last = brand.split(" ")[-1] if brand else ""
-    if brand and t.lower().startswith(brand.lower()):
-        t = t[len(brand):]
-    elif last and len(last) > 2 and t.lower().startswith(last.lower() + " "):  # 'Armani Code' with brand 'Giorgio Armani'
-        t = t[len(last):]
-    elif brand:
-        t = re.sub(re.escape(brand), " ", t, count=1, flags=re.I)
+    low = t.lower()
+    b = _clean(spec_brand)
+    if b and b.lower() not in ("onbekend", "unknown", "merkloos", "no brand", "overige merken"):
+        name = _tidy(b)
+        keys = [k for k, v in _BRAND_KEYS if v == name] or [name.lower()]
+        hits = sorted((_at(low, k), -len(k), k) for k in keys if _at(low, k) >= 0)
+        if hits:
+            s, _, k = hits[0]
+            return name, s, s + len(k)
+        return name, 0, 0
+    lead = 0
+    while True:
+        m = LEADING.match(t[lead:])
+        if not m or not m.group(0):
+            break
+        lead += m.end()
+    head = low[lead:]
+    for key, name in _BRAND_KEYS:
+        if head.startswith(key) and (len(head) == len(key) or not (head[len(key)].isalnum() or head[len(key)] == "&")):
+            return name, lead, lead + len(key)
+    scan = re.split(r"inspired|ge[iï]nspireerd|\bdupe\b|\bzoals\b|\bversie\s+van\b", low, maxsplit=1)[0]
+    best = None
+    for key, name in _BRAND_KEYS:
+        if key in START_ONLY:
+            continue
+        s = _at(scan, key)
+        if s >= 0 and (best is None or s < best[0]):
+            best = (s, s + len(key), name)
+    if best:
+        return best[2], best[0], best[1]
+    m = re.search(r"\bby\s+([A-Z][\w'&.-]*(?:\s+[A-Z][\w'&.-]*){0,2})", t[:len(scan)])
+    if m:
+        return _tidy(m.group(1)), m.start(), m.end()
+    first = t[lead:].split(" ")[0] if t[lead:] else ""
+    return _tidy(first), lead, lead + len(first)
+
+
+def brand_of(title, spec_brand=""):
+    return brand_hit(title, spec_brand)[0]
+
+
+def _line(t, patterns):
     t = VOLUME.sub(" ", t)
-    for pat, _ in KINDS:
+    for pat in patterns:
         t = re.sub(pat, " ", t, flags=re.I)
     t = NOISE.sub(" ", t)
+    t = re.sub(r"\bparfum\b", " ", t)  # a lowercase 'parfum' only says it is a perfume
     t = re.sub(r"\bby\b", " ", t, flags=re.I)
-    parts = [p.strip(" -–|,/:") for p in re.split(r"\s[-–|]\s|,|\(|\)", t)]
+    parts = [p.strip(" -–|,/:") for p in re.split(r"\s[-–|]\s|,|\(|\)|\binspired\b|\bge[iï]nspireerd\b", t, flags=re.I)]
     parts = [p for p in parts if p and re.search(r"[A-Za-zÀ-ÿ]", p)]
-    line = parts[0] if parts else ""
-    line = re.sub(r"\s+", " ", line).strip(" -–|,/:")
+    line = re.sub(r"\s+", " ", parts[0] if parts else "").strip(" -–|,/:")
+    while True:  # 'Parfum CK' after 'Uniseks Parfum Calvin Klein CK' ('Pour Homme' stays: it is part of many names)
+        m = LEADING_LINE.match(line)
+        if not m or not m.group(0) or m.end() >= len(line):
+            break
+        line = line[m.end():]
+    # 'BOSS BOTTLED Beyond' -> 'Boss Bottled Beyond'; two capitals stay ('XS', 'CK One'), 'AL' -> 'Al'
+    line = " ".join(w.capitalize() if (w.isupper() and len(w) > 2 and w.isalpha()) or w == "AL" else w for w in line.split(" "))
     return line[:60]
+
+
+def line_of(title, brand, kind, volume, span=None):
+    """The perfume's own name from a bol title: the title without its brand, volume, kind and the words that only say who
+    it is for. 'Dior Sauvage 100 ml - Eau de Toilette - Herenparfum' -> 'Sauvage'. span: where the title names the brand."""
+    t = _clean(title)
+    if span and span[1] > span[0]:
+        t = t[:span[0]] + " " + t[span[1]:]
+    elif brand:
+        _, s, e = brand_hit(t, brand)
+        t = t[:s] + " " + t[e:] if e > s else t
+    # concentrations always go; words that are also part of perfume names ('Le Male Elixir', 'Versace Man Eau Fraîche')
+    # only when they are the kind this title was given
+    core = ("Extrait de Parfum", "Eau de Parfum", "Eau de Toilette", "Eau de Cologne", "Parfum")
+    pats = [p for p, k in KINDS if k in core or k == kind] + ([r"\b(?:le\s+)?parfum\b"] if kind == "Parfum" else [])
+    line = _line(t, pats)
+    if not line and kind:  # the name is a kind word itself: 'Rayhaan Elixir, Eau de Parfum'
+        line = _line(t, [p for p, k in KINDS if k == kind])
+    return line
 
 
 def display_name(brand, line, kind, volume):
@@ -164,9 +296,9 @@ def item(product, gender, rank, specs=None, today=None):
     volume = volume_of(specs.get("volume"), title)
     if not volume:
         return None, "no volume in ml"
-    kind = kind_of(specs.get("kind"), title)
-    brand = brand_of(title, specs.get("brand"))
-    line = line_of(title, brand, kind, volume)
+    kind = kind_of(specs.get("kind"), title) or capital_parfum(title)
+    brand, s, e = brand_hit(title, specs.get("brand"))
+    line = line_of(title, brand, kind, volume, (s, e))
     name = display_name(brand, line, kind, volume)
     img = (product.get("image") or {}).get("url") or specs.get("img") or ""
     return {"n": ean, "ean": ean, "name": name, "brand": brand, "line": line, "kind": kind or "", "ml": volume,
@@ -183,8 +315,24 @@ def merge(old, new):
             out[n] = dict(v, rank=100000 + int(v.get("rank", 99999)) % 100000)
     for n, v in new.items():
         prev = (old or {}).get(n) or {}
-        out[n] = {**v, **{k: prev[k] for k in ("rrp_eur",) if prev.get(k)}}
+        # a product keeps its slug (its address) when bol edits the title; only a new PARSER version renames
+        out[n] = {**v, **{k: prev[k] for k in ("rrp_eur", "slug") if prev.get(k)}}
     return out
+
+
+def reparse(items, specs_cache=None):
+    """Every stored product read again from its bol title with today's rules (no bol calls): names, brands, kinds and
+    slugs as the rules make them now; a product the rules now leave out is dropped. Returns (items, dropped)."""
+    specs_cache = specs_cache or {}
+    out, dropped = {}, []
+    for n, v in (items or {}).items():
+        p = {"ean": v.get("ean") or n, "title": v.get("bol_title") or v.get("name"), "image": {"url": v.get("img") or ""}}
+        it, why = item(p, v.get("gender") or "unisex", v.get("rank", 99999), specs_cache.get(n), v.get("seen"))
+        if not it:
+            dropped.append((n, why))
+            continue
+        out[n] = {**it, **{k: v[k] for k in ("rrp_eur",) if v.get(k)}}
+    return out, dropped
 
 
 def build(bol, cfg, old=None, max_details=None):
@@ -245,6 +393,13 @@ def main():
     a = ap.parse_args()
     setup_logging()
     old = load_json(CATALOG, {}) or {}
+    if old.get("items") and int(old.get("parser") or 1) < PARSER:  # new title rules: every stored product read again
+        items, dropped = reparse(old["items"], load_json(SPECS, {}) or {})
+        old = dict(old, items=items, parser=PARSER)
+        save_json(CATALOG, old)
+        log.info("catalogue read again with rules v%d: %d products, %d left out", PARSER, len(items), len(dropped))
+        for n, why in dropped[:40]:
+            log.info("  left out %s: %s", n, why)
     if a.if_older_than and old.get("built") and old.get("items"):
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(old["built"])).days
         if age < a.if_older_than:
@@ -258,7 +413,8 @@ def main():
         log.warning("bol gave no products (%s): the catalogue is kept as it is", rep.get("stopped") or "empty lists")
         return
     items = merge(old.get("items"), found)
-    save_json(CATALOG, {"built": datetime.now(timezone.utc).isoformat(timespec="seconds"), "source": "bol", "report": rep, "items": items})
+    save_json(CATALOG, {"built": datetime.now(timezone.utc).isoformat(timespec="seconds"), "source": "bol", "parser": PARSER,
+                        "report": rep, "items": items})
     sample = sorted(found.values(), key=lambda v: v["rank"])[:8]
     log.info("catalogue: %d products (%d from this refresh); %s", len(items), len(found), rep)
     for v in sample:

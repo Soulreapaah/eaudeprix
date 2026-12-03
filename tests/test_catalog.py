@@ -102,3 +102,53 @@ def test_bol_error_stops_cleanly(clean_data):
             raise bolapi.BolError("HTTP 401")
     found, rep = cat.build(Broken(), {"catalog": {"categories": [{"id": "1", "gender": "dames"}], "countries": ["BE"]}})
     assert found == {} and "401" in rep["stopped"]
+
+
+@pytest.mark.parametrize("title,brand,name", [
+    ("Zadig & Voltaire This Is Her! Undressed 30 ml Eau de Parfum - Damesparfum", "Zadig & Voltaire",
+     "Zadig & Voltaire This Is Her! Undressed Eau de Parfum 30 ml"),
+    ("Mont Blanc Legend 100 ml - Eau de Toilette - Herenparfum", "Montblanc", "Montblanc Legend Eau de Toilette 100 ml"),
+    ("Peace & Love - Lattafa 100ml EDP", "Lattafa", "Lattafa Peace & Love Eau de Parfum 100 ml"),
+    ("Damesparfum Eau De Rochas Rochas EDT 100 ml", "Rochas", "Rochas Eau De Rochas Eau de Toilette 100 ml"),
+    ("Mafia Boss - Extrait De Parfum | by Bujairami | 100 ML", "Bujairami", "Bujairami Mafia Boss Extrait de Parfum 100 ml"),
+    ("Grandeur Musk Rouge - Inspired Baccarat Rouge 540, 100ml", "Grandeur", "Grandeur Musk Rouge 100 ml"),
+    ("GUESS Seductive Red Homme - Eau de toilette 50 ml - Herenparfum", "Guess", "Guess Seductive Red Homme Eau de Toilette 50 ml"),
+    ("Rabanne Invictus 200 ml Parfum Spray", "Paco Rabanne", "Paco Rabanne Invictus Parfum 200 ml"),
+    ("Dior Sauvage Parfum - Herenparfum met sandelhout - 200 ml", "Dior", "Dior Sauvage Parfum 200 ml"),
+    ("Jean Paul Gaultier Le Male Elixir 200 ml - Eau de Parfum - Herenparfum", "Jean Paul Gaultier",
+     "Jean Paul Gaultier Le Male Elixir Eau de Parfum 200 ml"),
+    ("Karl Lagerfeld pour Homme parfum - Frisse houtachtige geur voor heren - 100 ml", "Karl Lagerfeld",
+     "Karl Lagerfeld pour Homme 100 ml"),
+])
+def test_brand_and_name_from_messy_titles(title, brand, name):
+    it, why = cat.item({"ean": "3348901250146", "title": title}, "heren", 1)
+    assert why is None
+    assert (it["brand"], it["name"]) == (brand, name)
+
+
+@pytest.mark.parametrize("title", [
+    "24 x Zwitsal - Eau de Toilette - 95 ml", "Zwitsal - Eau De Toilette - 95ml x 4", "GRANDEUR eau de Perfume SAVIOUR - 3 x 200gr 100 ml",
+    "Creation Lamis - Catsuit Man dubbelverpakking - Eau de Toilette 100 ml", "Versace - Bright Crystal - 50 ml - Deodorant",
+    "Shiseido Essential Energy Hydrating Day Cream SPF20 50 ml", "Parfumset voor Heren Hugo Boss BOSS BOTTLED 3 Onderdelen 100 ml",
+    "Skala Crema Acondicionadora Aloe Vera 1000 ml",
+])
+def test_multipacks_and_other_products_are_left_out(title):
+    assert cat.item({"ean": "3348901250146", "title": title}, "heren", 1)[0] is None
+
+
+def test_a_perfume_called_cream_stays():
+    it, why = cat.item({"ean": "3348901250146", "title": "Khadlaj Cream Velvet - Unisex eau de parfum - 100 ml"}, "unisex", 1)
+    assert why is None and it["name"] == "Khadlaj Cream Velvet Eau de Parfum 100 ml"
+
+
+def test_slug_stays_and_reparse_renames():
+    old = {"1": {"n": "1", "rank": 0, "slug": "oude-naam", "name": "Oud"}}
+    assert cat.merge(old, {"1": {"n": "1", "rank": 2, "slug": "nieuwe-naam"}})["1"]["slug"] == "oude-naam"
+    stored = {"3348901250146": {"n": "3348901250146", "ean": "3348901250146", "rank": 3, "gender": "heren", "slug": "zadig",
+                                "bol_title": "Zadig & Voltaire This Is Him! 50 ml Eau de Toilette"},
+              "3348901250147": {"n": "3348901250147", "ean": "3348901250147", "rank": 4, "gender": "heren",
+                                "bol_title": "Versace - Bright Crystal - 50 ml - Deodorant"}}
+    items, dropped = cat.reparse(stored)
+    assert list(items) == ["3348901250146"] and dropped[0][0] == "3348901250147"
+    assert items["3348901250146"]["brand"] == "Zadig & Voltaire" and items["3348901250146"]["rank"] == 3
+    assert items["3348901250146"]["slug"] == "zadig-voltaire-this-is-him-eau-de-toilette-50-ml"
