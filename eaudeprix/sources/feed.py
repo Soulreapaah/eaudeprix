@@ -253,8 +253,14 @@ def _awin_links(url, timeout):
     Anything unexpected, and the link is used as it is: never worse than before.
     Returns (links, info for the run's report or None); the report never holds a link or the key."""
     key, fids = AWIN_LINK.match(url), FIDS.search(url)
-    if not key or not fids:
+    # A link without feeds: Create-a-Feed's download page shows one when Awin has lost the feed choice (4 dec 2026: its
+    # first step answered "Sorry, er is iets misgegaan"). With its columns, the feed list alone then gives the feeds,
+    # each in its own language. Without columns it stays as it is (Awin's own columns hold no EAN).
+    bare = bool(key) and not fids and "/columns/" in url
+    if not key or not (fids or bare):
         return [url], None
+    if bare:
+        url = LANGUAGE.sub("/", url, count=1)
     _mask(key.group(1))
     import requests
     try:
@@ -267,8 +273,8 @@ def _awin_links(url, timeout):
     rows = [{(k or "").strip().lower(): (v or "").strip() for k, v in row.items() if isinstance(k, str)} for row in rows]
     joined = [row for row in rows if row.get("membership status", "").lower() in JOINED and row.get("feed id", "").isdigit()
               and row.get("primary region", "").upper() in OUR_REGIONS]
-    sep = "%2C" if "%2c" in fids.group(1).lower() else ","
-    ours = set(re.split(r",|%2C", fids.group(1), flags=re.I))
+    sep = "%2C" if fids and "%2c" in fids.group(1).lower() else ","
+    ours = set(re.split(r",|%2C", fids.group(1), flags=re.I)) if fids else set()
     if not joined or not ours <= {row["feed id"] for row in joined}:
         return [url], {"note": note or "the feed list does not hold our link's feeds as joined: the link is used as it is"}
     # a feed of second-hand goods never, unless the link itself holds it: Coolblue's "Tweedekans" feed put a used set's
@@ -289,16 +295,24 @@ def _awin_links(url, timeout):
     groups = {}
     for row in joined:
         code = row.get("language", "").lower()
-        if not language:
+        if bare:
+            code = _code(code)
+            code = code if re.fullmatch(r"[a-z]{2}", code) else ""
+        elif not language:
             code = ""
         elif language.group(1).lower() == "any" or row["feed id"] in ours or not re.fullmatch(r"[a-z]{2}", code):
             code = language.group(1)  # a link for any language takes them all; a feed of the link stays as it is read today
         groups.setdefault(code, set()).add(row["feed id"])
     links = []
     for code, ids in sorted(groups.items()):
-        link = FIDS.sub(lambda m: "/fid/" + sep.join(sorted(ids, key=int)) + "/", url, count=1)
-        if code:
-            link = LANGUAGE.sub(lambda m: f"/language/{code}/", link, count=1)
+        fid = sep.join(sorted(ids, key=int))
+        if bare:
+            head = key.group(0)
+            link = head + (f"language/{code}/" if code else "") + f"fid/{fid}/" + url[len(head):]
+        else:
+            link = FIDS.sub(lambda m: "/fid/" + fid + "/", url, count=1)
+            if code:
+                link = LANGUAGE.sub(lambda m: f"/language/{code}/", link, count=1)
         links.append(link)
     info = {"joined": sorted({row.get("advertiser name") or row["feed id"] for row in joined})}
     if other:

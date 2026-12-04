@@ -59,3 +59,32 @@ def test_collect_and_adopt_a_new_merchant(monkeypatch, clean_data):
     assert auto[0]["id"] == "notino" and list(auto[0]["countries"]) == ["BE"]
     assert "notino" in {s["id"] for s in util.shops_config()}
     assert feed.adopt(util.shops_config()) == []  # once is enough
+
+
+FEED_LIST = '''Advertiser ID,Advertiser Name,Primary Region,Membership Status,Feed ID,Feed Name,Language,Vertical,Last Imported,URL
+16320,ICI PARIS XL BE,BE,active,31449,ICI PARIS XL BE- Default NL,nl,ShoppingNL,2026-12-04 06:00:00,x
+16319,ICI PARIS XL NL,NL,active,31333,ICI Paris XL NL,nl,ShoppingNL,2026-12-04 06:00:00,x
+16320,ICI PARIS XL BE,BE,active,31450,ICI PARIS XL BE- Default FR,fr,ShoppingNL,2026-12-04 06:00:00,x
+27022,Douglas_BE,BE,notjoined,40001,Douglas BE,nl,ShoppingNL,2026-12-04 06:00:00,x
+'''
+
+
+class Got:
+    def __init__(self, body, status=200):
+        self.status_code, self.content = status, body.encode()
+
+
+def test_an_awin_link_without_feeds_gets_every_joined_feed(monkeypatch):
+    """4 dec 2026: Create-a-Feed's first step gave an error, and its download page showed a link without feeds. With
+    its columns, the feed list gives the joined feeds, in the language of our pages; a link without columns stays."""
+    import requests
+    head = "https://productdata.awin.com/datafeed/download/apikey/k3y/"
+    tail = "columns/aw_deep_link,product_name,search_price,ean/format/csv/delimiter/%2C/compression/gzip/adultcontent/1/"
+    links, info = None, None
+    monkeypatch.setattr(requests, "get", lambda url, timeout, **kw: Got(FEED_LIST))
+    links, info = feed._awin_links(head + tail, 10)
+    assert links == [head + "language/nl/fid/31333,31449/" + tail]       # the French feed and Douglas (not joined) stay out
+    assert info["joined"] == ["ICI PARIS XL BE", "ICI PARIS XL NL"] and "k3y" not in str(info)
+    links, info = feed._awin_links(head + "language/nl/" + tail, 10)      # a language without feeds: the same
+    assert links == [head + "language/nl/fid/31333,31449/" + tail]
+    assert feed._awin_links(head, 10) == ([head], None)                    # no columns: as it is
