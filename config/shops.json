@@ -41,7 +41,7 @@
    "kind": "generic",
    "enabled": true,
    "affiliate": true,
-   "_checked": "Awin: ICI PARIS XL BE (16320) en ICI PARIS XL NL (16319), 30 dagen cookie. Nog aan te vragen.",
+   "_checked": "Awin: ICI PARIS XL BE (16320) en ICI PARIS XL NL (16319), 30 dagen cookie. Beide goedgekeurd op 4 dec 2026; de prijzen komen er zodra het geheim AWIN_FEED bestaat.",
    "countries": {
     "BE": {
      "base": "https://www.iciparisxl.be",
@@ -73,7 +73,7 @@
    "kind": "generic",
    "enabled": true,
    "affiliate": true,
-   "_checked": "Awin: Douglas_BE (27022) en Douglas_NL (8391), 30 dagen cookie. Nog aan te vragen.",
+   "_checked": "Awin: Douglas_BE (27022) en Douglas_NL (8391), 30 dagen cookie. Aangevraagd op 3 dec 2026, op 4 dec nog geen antwoord.",
    "countries": {
     "BE": {
      "base": "https://www.douglas.be",
@@ -105,7 +105,7 @@
    "kind": "generic",
    "enabled": true,
    "affiliate": true,
-   "_checked": "Awin: Parfumdreams BE (84311) en NL, 30 dagen cookie; alleen vouchers uit het programma. Nog aan te vragen.",
+   "_checked": "Awin: Parfumdreams BE (84311) en NL, 30 dagen cookie; alleen vouchers uit het programma. Aangevraagd op 3 dec 2026, op 4 dec nog geen antwoord.",
    "countries": {
     "BE": {
      "base": "https://www.parfumdreams.be",
@@ -137,7 +137,7 @@
    "kind": "generic",
    "enabled": true,
    "affiliate": true,
-   "_checked": "Awin: Flaconi BE (104791) en NL (104793), 30 dagen cookie; productfeeds volledig en actueel tonen (voorwaarden). Nog aan te vragen.",
+   "_checked": "Awin: Flaconi BE (104791) en NL (104793), 30 dagen cookie; productfeeds volledig en actueel tonen (voorwaarden). Aangevraagd op 3 dec 2026, op 4 dec nog geen antwoord.",
    "countries": {
     "BE": {
      "base": "https://www.flaconi.be",
@@ -167,9 +167,9 @@
    "id": "lookfantastic",
    "name": "Lookfantastic",
    "kind": "generic",
-   "enabled": true,
+   "enabled": false,
    "affiliate": true,
-   "_checked": "Awin (lookfantastic.nl/info/affiliates). Nog aan te vragen.",
+   "_checked": "Awin: LOOKFANTASTIC NL (15785). Op 3 dec 2026 afgewezen met als reden 'Site does not complement advertiser brand'. Opnieuw aanvragen als de site meer winkels en bezoekers heeft.",
    "countries": {
     "NL": {
      "base": "https://www.lookfantastic.nl",
