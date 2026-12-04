@@ -17,7 +17,9 @@
  "bot_user_agent": "EauDePrixBot/0.1 (+{base_url}/nl-be/hoe-we-vergelijken/)",
  "indexnow_key": "d559a5328171c2f35d61ef93e5c99e42",
  "google_site_verification": "",
- "verification_meta": [],
+ "verification_meta": [
+    {"_for": "Daisycon (mediabron eaudeprix.com, 456339)", "name": "c3cd7440d50ada4", "content": "0db1e146f966daa6571705c0a58a020c"}
+  ],
  "same_as": [],
  "locales": [
   {
