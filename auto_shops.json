@@ -1,0 +1,27 @@
+{
+ "_note": "Winkels die vanzelf uit een productfeed komen (brickradar/sources/feed.py). Niet met de hand aanpassen: zet een winkel in config/shops.json om hem zelf in te stellen.",
+ "shops": [
+  {
+   "_checked": "automatisch uit de productfeed AWIN_FEED; geen crawler",
+   "affiliate": true,
+   "auto": true,
+   "countries": {
+    "NL": {
+     "base": "https://www.joybuy.nl",
+     "delivery": "",
+     "feed": {
+      "env": "AWIN_FEED",
+      "merchant": "^Joybuy\\ BNL$"
+     },
+     "free_from": 0,
+     "ship_fee": 0,
+     "verified": false
+    }
+   },
+   "enabled": true,
+   "id": "joybuy-bnl",
+   "kind": "generic",
+   "name": "Joybuy BNL"
+  }
+ ]
+}
