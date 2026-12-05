@@ -38,3 +38,22 @@ Werknotities voor wie verder bouwt (ook Claude na een onderbreking). Beslissinge
 - [ ] Marvin: domein, lege publieke repo, secrets (zie hierboven); daarna: add_repo push + git push
 - [ ] Na de eerste echte ronde: catalogusnamen nakijken in het rapport (titels van bol), Awin/Daisycon-aanvragen,
       e-mailrouting info@eaudeprix.com, Search Console en Bing Webmaster
+
+## Functies van 5 dec 2026 ("Bouw alles binnen opus")
+- [x] Beoordelingen per parfum: `eaudeprix/ratings.py` (bol /products/{ean}/ratings, elk parfum om de 14 dagen,
+      4 minuten per ronde; eerste ronde: 679 gevraagd, 659 met beoordelingen) en de eigen kolommen van een winkelfeed.
+      Vanaf 5 beoordelingen, gewogen gemiddelde, bronnen en de melding dat we ze niet controleren; geen teksten, geen
+      aggregateRating. bol telt soms een hele reeks samen (Calvin Klein Contradiction, Truth, Eternity, Obsession:
+      dezelfde 593): andere geur = niet tonen, zelfde geur in een andere inhoud = "alle formaten samen".
+- [x] Andere inhoud van hetzelfde parfum (merk, lijn, soort, voor wie) met prijs per ml.
+- [x] ICI PARIS XL: gratis levering vanaf € 25 in België en Nederland (eigen sites, 5 dec 2026); "gratis vanaf" bij
+      de prijzen.
+- [x] Streepjescode scannen (zoals GoedkoopsteApotheek).
+- [x] Cadeau: `/cadeau/` en per doelgroep onder € 30, € 50 en € 75 (grootste fles binnen budget, vanaf 15 ml,
+      populairste eerst, hoogstens 96); blok op de startpagina in de weken voor Feestdagen (vanaf 19 nov), Valentijn,
+      Moederdag (2e zondag mei) en Vaderdag (2e zondag juni in België, 3e in Nederland). Menu-item Cadeau.
+- [x] Prijsalarm per parfum (`functions/api/alerts`, `eaudeprix/alerts.py`): aan zodra BREVO_API_KEY bestaat (de
+      Cloudflare-stap zet Brevo al klaar voor alarm@eaudeprix.com). De doorkliks-stap krijgt de sleutel ook, zodat
+      de afgeleide beheersleutel overal dezelfde blijft.
+- [x] Geurfamilie als filter: niet gebouwd. Geen enkele feed levert het (velden: via, partner, imgs, title, gone).
+- [ ] Marvin: BREVO_API_KEY plakken; look en logo kiezen.
