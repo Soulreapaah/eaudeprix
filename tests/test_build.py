@@ -39,7 +39,7 @@ def test_the_whole_site_is_built(site):
         for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S):
             json.loads(block)
     index = json.loads((out / "nl-be/search-index.json").read_text())
-    assert index and all(len(r) == 17 for r in index)
+    assert index and all(len(r) == 18 for r in index)
     assert "Disallow: /*/zoeken/" in (out / "robots.txt").read_text()
 
 

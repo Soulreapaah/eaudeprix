@@ -83,6 +83,16 @@ jobs:
           if [ ! -s data/catalog.json ]; then echo "Nog geen catalogus (bol-sleutels ontbreken?): geen prijzen deze ronde."; exit 0; fi
           python -m eaudeprix.collect --budget-minutes "${{ inputs.minutes || vars.COLLECT_MINUTES || 10 }}"
 
+      # Klantbeoordelingen van bol (cijfer en aantal, geen teksten): elk parfum om de 14 dagen, hoogstens 4 minuten per ronde.
+      # Lukt het niet, dan blijft de site gewoon de vorige cijfers tonen.
+      - name: Beoordelingen ophalen
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          BOL_CLIENT_ID: ${{ secrets.BOL_CLIENT_ID }}
+          BOL_CLIENT_SECRET: ${{ secrets.BOL_CLIENT_SECRET }}
+        run: python -m eaudeprix.ratings --budget-minutes "${{ vars.RATINGS_MINUTES || 4 }}"
+
       - name: Cloudflare instellen (project, opslag, eigen domein)
         if: env.HAS_CF == 'true'
         continue-on-error: true

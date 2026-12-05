@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros.html" import row %}
+{% from "icons.html" import icon %}
+{% block title %}Parfum als cadeau: onder € 30, € 50 of € 75 | {{ site.name }}{% endblock %}
+{% block description %}Parfum als cadeau in {{ loc.country_name }}: populaire dames-, heren- en unisexparfums onder € 30, € 50 en € 75, met de laagste prijs van vandaag per winkel.{% endblock %}
+{% block head %}
+{% set home_abs = site_url ~ loc.code ~ '/' %}
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": home_abs}, {"@type": "ListItem", "position": 2, "name": "Cadeau", "item": canonical}]} | tojson }}</script>
+{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Kruimelpad"><a href="{{ url('/' ~ loc.code ~ '/') }}">Home</a><span aria-hidden="true">/</span><span aria-current="page">Cadeau</span></nav>
+<div class="h-row"><h1 class="h-page">{{ occasion.title if occasion else 'Parfum als cadeau' }}</h1></div>
+<p class="lead">Kies een budget. Per parfum tonen we de grootste fles die vandaag binnen dat bedrag valt, met de prijs van de goedkoopste winkel{% if occasion %}. {{ occasion.label }}: {{ occasion.date | nl_date }}{% endif %}.</p>
+{% for label, slug, g, chips, items in gift_rows %}{% set open = chips | selectattr('2') | list %}
+{% if items %}{{ row('cadeau-' ~ g, label ~ ' onder € 50', items, loc, ('Alles onder € 50', url(chips[1][1])), 'De populairste, in de grootste fles binnen € 50') }}{% elif open %}<h2 class="gift-h">{{ label }}</h2>{% endif %}
+{% if open %}<nav class="chip-row bleed gift-chips" aria-label="{{ label }} per budget"><span class="chip-row-l" aria-hidden="true">Budget</span>{% for clabel, href, n in open %}<a class="chip" href="{{ url(href) }}">{{ clabel }}</a>{% endfor %}</nav>{% endif %}
+{% endfor %}
+<p class="fine mt">Prijzen van {{ (updated | nl_datetime) if updated else 'de laatste ronde' }}, met de verzendkosten als de winkel ze bekendmaakt; de prijs bij de winkel zelf is altijd de juiste. Geen giftsets, testers of minis onder 15 ml. <a href="{{ url('/' ~ loc.code ~ '/hoe-we-vergelijken/#cadeau') }}">Zo kiezen we</a></p>
+{% endblock %}

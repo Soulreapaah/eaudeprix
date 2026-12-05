@@ -32,6 +32,11 @@ DROP_MIN = 0.08  # a deal: at least 8 % under the average of the last 90 days
 SPREAD_MIN = 3.0  # a price difference between shops worth a label: at least € 3
 ROW = 8  # cards per row on the start page
 SIMILAR_MAX = 12
+RATING_MIN = 5  # an average of fewer ratings says too little: "5,0" from one rating misleads
+GIFT_BUDGETS = (30, 50, 75)  # the gift pages: per gender the perfumes under each of these prices
+GIFT_MIN_ML = 15  # no minis or rollerballs as a gift
+GIFT_MAX = 96  # cards per gift page
+GIFT_INDEX_MIN = 6  # a gift page with fewer perfumes is too thin for search engines
 GENDERS = [("dames", "Damesparfum", "damesparfum"), ("heren", "Herenparfum", "herenparfum"), ("unisex", "Unisex parfum", "unisex-parfum")]
 GENDER_WORD = {"dames": "dames", "heren": "heren", "unisex": "unisex"}
 SORTS = [("", "Populair"), ("deal", "Beste deals"), ("price", "Laagste prijs"), ("spread", "Grootste prijsverschil"), ("name", "Naam")]
@@ -70,6 +75,63 @@ def nl_int(v):
 
 def ml(v):
     return f"{v:g}".replace(".", ",") + " ml" if v else ""
+
+
+def dec1(v):
+    """4.36 -> '4,4'"""
+    return f"{float(v):.1f}".replace(".", ",")
+
+
+def size_key(s):
+    """Bottles of one perfume in other sizes share this key: brand, line, kind and for whom. Without a line or a
+    content there is no key."""
+    if not s.get("line") or not s.get("ml"):
+        return None
+    return slugify(s.get("brand") or ""), slugify(s["line"]), slugify(s.get("kind") or ""), s.get("gender") or ""
+
+
+def sizes_of(v, group, path_of):
+    """The other sizes of the same perfume, smallest first, for the product page: [{ml, path, price, per_ml, here,
+    cheapest}]. One bottle per size (this page's own, else the cheapest today); None when there is no other size."""
+    by_ml = {}
+    for x in group:
+        if not x["best"] and x is not v:
+            continue
+        old = by_ml.get(x["s"]["ml"])
+        if x is v or not old or (old is not v and x["best"]["total"] < old["best"]["total"]):
+            by_ml[x["s"]["ml"]] = x
+    if len(by_ml) < 2:
+        return None
+    rows = []
+    for ml, x in sorted(by_ml.items()):
+        b = x["best"]
+        rows.append({"ml": ml, "path": path_of(x["s"]), "price": b["total"] if b else None,
+                     "per_ml": round(b["price"] / ml, 2) if b else None, "here": x is v, "cheapest": False})
+    per = [r["per_ml"] for r in rows if r["per_ml"] is not None]
+    if len(per) >= 2:
+        for r in rows:
+            r["cheapest"] = r["per_ml"] == min(per)
+    return rows
+
+
+def nth_sunday(year, month, nth):
+    d = date(year, month, 1)
+    return d + timedelta(days=(6 - d.weekday()) % 7, weeks=nth - 1)
+
+
+def season(day, country):
+    """The gift occasion of the coming weeks, for the start page: {label, title, gender} or None. Mother's Day is the
+    second Sunday of May in both countries; Father's Day the second Sunday of June in Belgium, the third in the
+    Netherlands."""
+    y = day.year
+    occasions = [("Feestdagen", "Parfum cadeau voor de feestdagen", date(y, 12, 24), 35, None),
+                 ("Valentijn", "Een parfum voor Valentijn", date(y, 2, 14), 25, None),
+                 ("Moederdag", "Parfum voor Moederdag", nth_sunday(y, 5, 2), 21, "dames"),
+                 ("Vaderdag", "Parfum voor Vaderdag", nth_sunday(y, 6, 3 if country == "NL" else 2), 21, "heren")]
+    for label, title, when, before, gender in occasions:
+        if when - timedelta(days=before) <= day <= when:
+            return {"label": label, "title": title, "gender": gender, "date": when}
+    return None
 
 
 def lcfirst(s):
@@ -227,8 +289,9 @@ class Site:
         self.stale_h = float(self.cfg.get("stale_hours", 96))
         self.env = Environment(loader=FileSystemLoader(str(ROOT / "templates")), autoescape=select_autoescape(["html"]),
                                trim_blocks=True, lstrip_blocks=True)
+        self.ratings = (load_json(DATA / "ratings.json", {}) or {}).get("bol", {})
         self.env.filters.update(eur=eur, nl_date=nl_date, nl_datetime=nl_datetime, nl_int=nl_int, slug=slugify, ml=ml,
-                                lcfirst=lcfirst, short=short)
+                                lcfirst=lcfirst, short=short, dec1=dec1)
         self.env.globals.update(site=self.cfg, url=self.url, year=self.now.year, locales=self.locales, SORTS=SORTS,
                                 company_name=(self.cfg.get("company") or {}).get("name", ""), updated=self.updated,
                                 product_path=self.product_path, genders=GENDERS, site_url=self.abs_url("/"))
@@ -272,15 +335,38 @@ class Site:
             rule = shop["countries"][country]
             ship = ship_cost(rule, o["price"])
             extra = o.get("extra") or {}
+            free_from = rule.get("free_from") if (rule.get("verified") or rule.get("free_verified")) and rule.get("free_from") else None
             out.append({"shop": {"id": shop_id, "name": shop["name"], "affiliate": shop.get("affiliate"),
                                  "source_note": shop.get("source_note", "")},
                         "price": o["price"], "ship": ship, "ship_known": ship is not None,
                         "total": round(o["price"] + (ship or 0), 2), "in_stock": bool(o.get("in_stock")), "url": o["url"],
                         "ts": o["ts"], "delivery": rule.get("delivery", ""), "imgs": extra.get("imgs") or [],
                         "paid": bool(extra.get("partner") or extra.get("via") == "feed" or shop.get("affiliate")),
+                        "free_from": free_from, "rating": extra.get("rating"),
                         "age_h": int((self.now - datetime.fromisoformat(o["ts"])).total_seconds() // 3600)})
         out.sort(key=lambda o: (not o["in_stock"], o["total"], o["shop"]["name"].lower()))
         return out
+
+    def rating(self, n, offers):
+        """The customer ratings of a perfume in one country, from every source we have: bol (data/ratings.json, by the
+        ratings step) and the shops whose feed carries ratings. {"avg", "n", "pct", "sources": [(shop, count)]} with
+        the average weighted by each source's number of ratings, or None under RATING_MIN ratings in total."""
+        parts = []
+        b = self.ratings.get(n)
+        if b and b[0] and b[1]:
+            parts.append(((self.shops.get("bol") or {}).get("name", "bol"), float(b[0]), int(b[1])))
+        seen = set()
+        for o in offers:
+            r = o.get("rating")
+            if r and o["shop"]["id"] != "bol" and o["shop"]["id"] not in seen:
+                seen.add(o["shop"]["id"])
+                parts.append((o["shop"]["name"], float(r[0]), int(r[1])))
+        total = sum(p[2] for p in parts)
+        if total < RATING_MIN:
+            return None
+        avg = sum(p[1] * p[2] for p in parts) / total
+        return {"avg": round(avg, 2), "n": total, "pct": round(avg / 5 * 100, 1),
+                "sources": [(name, count) for name, _, count in sorted(parts, key=lambda p: -p[2])]}
 
     def rows(self, n):
         if n not in self._hist:
@@ -309,7 +395,7 @@ class Site:
         now = best["total"] if best else None
         v = {"s": s, "offers": offers, "in_stock": in_stock, "best": best, "n_shops": len(in_stock), "st": st,
              "verdict": verdict(st, now), "spread": None, "drop": None, "low_ever": False,
-             "indexable": len({o["shop"]["id"] for o in in_stock}) >= self.min_shops}
+             "indexable": len({o["shop"]["id"] for o in in_stock}) >= self.min_shops, "rating": self.rating(n, offers)}
         if len(in_stock) >= 2:
             v["spread"] = round(in_stock[-1]["total"] - in_stock[0]["total"], 2)
         if now is not None and st.get("days", 0) >= VERDICT_MIN_DAYS:
@@ -329,6 +415,20 @@ class Site:
             v["chart_sm"] = chart_svg(lowest, st, self.today, W=360, H=220, cls="sm")
             v["chart_json"] = chart_json(lowest, by_shop, self.shops, self.today)
         return v
+
+    @staticmethod
+    def gift_picks(with_price, gender, budget):
+        """Per perfume one bottle, the biggest that costs at most the budget today (from GIFT_MIN_ML), popular ones first."""
+        best = {}
+        for v in with_price:
+            s = v["s"]
+            if s.get("gender") != gender or (s.get("ml") or 0) < GIFT_MIN_ML or v["best"]["total"] > budget:
+                continue
+            key = size_key(s) or s["n"]
+            old = best.get(key)
+            if not old or (s["ml"], -v["best"]["total"]) > (old["s"]["ml"], -old["best"]["total"]):
+                best[key] = v
+        return sorted(best.values(), key=lambda v: (v["s"].get("rank", 99999), v["s"]["name"]))[:GIFT_MAX]
 
     @staticmethod
     def label(v):
@@ -411,10 +511,18 @@ class Site:
             brands.setdefault(v["s"]["brand"] or "Overige", []).append(v)
         brand_list = sorted(brands.items(), key=lambda kv: (-sum(1 for v in kv[1] if v["best"]), kv[0].lower()))
 
+        groups = {}  # the same perfume in other sizes
+        for v in mine.values():
+            key = size_key(v["s"])
+            if key:
+                groups.setdefault(key, []).append(v)
+        path_of = lambda s: self.product_path(code, s)
+
         # product pages
         for n, v in mine.items():
             s = v["s"]
             path = self.product_path(code, s)
+            group = groups.get(size_key(s)) or []
             alternates = [{"hreflang": f"{l['lang']}-{l['country']}", "href": self.abs_url(self.product_path(l["code"], s)),
                            "rel": self.url(self.product_path(l["code"], s)), "code": l["code"], "indexable": views[l["code"]][n]["indexable"]}
                           for l in self.locales if n in views[l["code"]]]
@@ -427,7 +535,7 @@ class Site:
                 similar = [x for x in by_rank if x is not v and x["s"]["gender"] == s["gender"]][:SIMILAR_MAX]
                 more = (f"Ook populair: {g_label.lower()}", f"Alle {g_label.lower()}", f"/{code}/{g_slug}/")
             self.write(path, "product.html", indexable=v["indexable"], alternates=alternates, v=v, similar=similar, more=more,
-                       brand_path=f"/{code}/merk/{slugify(s['brand'] or 'overige')}/", **ctx)
+                       brand_path=f"/{code}/merk/{slugify(s['brand'] or 'overige')}/", sizes=sizes_of(v, group, path_of) if len(group) > 1 else None, **ctx)
 
         # the start page
         spread = sorted([v for v in with_price if v["spread"] and v["spread"] >= SPREAD_MIN],
@@ -439,8 +547,9 @@ class Site:
             items = [v for v in by_rank if v["s"]["gender"] == g and id(v) not in seen][:ROW]
             if items:
                 rows.append((label, slug, items))
+        gift = self.gift_pages(loc, with_price, ctx)
         self.write(f"/{code}/", "home.html", indexable=True, alternates=self.alts(""), spread=spread, drops=drops,
-                   gender_rows=rows, brands=brand_list[:24], n_products=len(with_price), n_shops=len(shops_live), **ctx)
+                   gender_rows=rows, brands=brand_list[:24], n_products=len(with_price), n_shops=len(shops_live), gift=gift, **ctx)
 
         # lists: per gender, per brand, the deals
         for g, label, slug in GENDERS:
@@ -469,12 +578,41 @@ class Site:
 
     def index_row(self, v, code):
         """search-index.json: [ean, name, brand, price, our page, photo, kind, ml, gender, shops in stock, label,
-        cheapest shop, its link, sponsored, spread, deal score, rank]."""
+        cheapest shop, its link, sponsored, spread, deal score, rank, rating (average out of 5, number of ratings) or null]."""
         s, b = v["s"], v["best"]
         lab = v["label"] or ("", "")
         return [s["n"], s["name"], s["brand"], b["total"] if b else None, self.url(self.product_path(code, s)), s.get("img") or "",
                 s.get("kind") or "", s.get("ml") or 0, s["gender"], v["n_shops"], lab[0], b["shop"]["name"] if b else "",
-                b["url"] if b else "", 1 if (b and b["paid"]) else 0, v["spread"] or 0, round(self.deal_score(v), 1), s.get("rank", 99999)]
+                b["url"] if b else "", 1 if (b and b["paid"]) else 0, v["spread"] or 0, round(self.deal_score(v), 1), s.get("rank", 99999),
+                [round(v["rating"]["avg"], 1), v["rating"]["n"]] if v.get("rating") else None]
+
+    def gift_pages(self, loc, with_price, ctx):
+        """The gift pages of one country: /cadeau/ and per gender a page per budget (GIFT_BUDGETS). Returns what the
+        start page shows: the occasion of the coming weeks (season) and the links, the occasion's gender first."""
+        code = loc["code"]
+        day = datetime.now(BRUSSELS).date()
+        occasion = season(day, loc["country"])
+        pages = {}  # (gender, budget) -> (title, path, items)
+        for g, label, slug in GENDERS:
+            for budget in GIFT_BUDGETS:
+                rel = f"cadeau/{slug}-onder-{budget}-euro/"
+                pages[(g, budget)] = (f"{label} onder €\u00a0{budget}", f"/{code}/{rel}", rel, self.gift_picks(with_price, g, budget))
+        chips_of = lambda g: [(f"Onder €\u00a0{b}", pages[(g, b)][1], len(pages[(g, b)][3])) for b in GIFT_BUDGETS]
+        for (g, budget), (title, path, rel, items) in pages.items():
+            word = GENDER_WORD[g]
+            self.write(path, "list.html", indexable=len(items) >= GIFT_INDEX_MIN, alternates=self.alts(rel), title=title,
+                       seo_title=f"{title}: parfum als cadeau", items=items, kind="gift",
+                       chips=[(f"Onder €\u00a0{b}", pages[(g, b)][1], b == budget) for b in GIFT_BUDGETS],
+                       lead=f"Populaire {word}parfums die vandaag hoogstens €\u00a0{budget} kosten in {loc['country_name']}, met verzending als de winkel die bekendmaakt. Per parfum de grootste fles binnen je budget.",
+                       desc=f"{len(items)} populaire {word}parfums onder €\u00a0{budget} in {loc['country_name']}: de laagste prijs van vandaag per winkel. Cadeau-ideeën binnen je budget.", **ctx)
+        rows = [(label, slug, g, chips_of(g), pages[(g, 50)][3][:8]) for g, label, slug in GENDERS]
+        if occasion and occasion["gender"]:
+            rows.sort(key=lambda r: r[2] != occasion["gender"])
+        self.write(f"/{code}/cadeau/", "gift.html", indexable=True, alternates=self.alts("cadeau/"), occasion=occasion, gift_rows=rows, **ctx)
+        focus = occasion["gender"] if occasion else None
+        links = [(f"{GENDER_WORD[g].capitalize()} onder €\u00a0{b}", pages[(g, b)][1]) for g, label, slug in GENDERS if not focus or g == focus
+                 for b in (GIFT_BUDGETS if focus else GIFT_BUDGETS[:2]) if len(pages[(g, b)][3]) >= 3]
+        return {"occasion": occasion, "links": links, "hub": f"/{code}/cadeau/"}
 
     def write_root(self):
         first = self.locales[0]["code"]
@@ -495,7 +633,7 @@ class Site:
         (self.out / "_headers").write_text(
             "/*\n  X-Frame-Options: DENY\n  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'\n"
             "  Strict-Transport-Security: max-age=31536000\n  Referrer-Policy: strict-origin-when-cross-origin\n"
-            "  X-Content-Type-Options: nosniff\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n"
+            "  X-Content-Type-Options: nosniff\n  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()\n"
             + ("" if self.origin.endswith(".pages.dev") else
                "\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n"), encoding="utf-8")
         (self.out / "_redirects").write_text(f"{r}/ {r}/{self.locales[0]['code']}/ 302\n", encoding="utf-8")

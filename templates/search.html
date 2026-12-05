@@ -11,6 +11,7 @@
       <label>Voor<select name="voor"><option value="">Iedereen</option><option value="dames">Dames</option><option value="heren">Heren</option><option value="unisex">Unisex</option></select></label>
       <label>Soort<select name="soort"><option value="">Alle soorten</option>{% for k in ['Eau de Parfum', 'Eau de Toilette', 'Extrait de Parfum', 'Eau de Cologne', 'Elixir'] %}<option value="{{ k }}">{{ k }}</option>{% endfor %}</select></label>
       <div class="f-two"><label>Prijs van (€)<input type="number" name="min" min="0" step="1" inputmode="numeric" placeholder="0"></label><label>tot (€)<input type="number" name="max" min="1" step="1" inputmode="numeric" placeholder="geen"></label></div>
+      <label class="tog"><input type="checkbox" name="rated" value="1"> Met beoordelingen</label>
       <label class="tog"><input type="checkbox" name="stock" value="1"> Alleen met een prijs</label>
       <label class="tog"><input type="checkbox" name="multi" value="1"> Bij minstens 2 winkels</label>
       <button type="button" class="btn btn-block js-filter-done">Toon de parfums</button>

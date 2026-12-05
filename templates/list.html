@@ -7,17 +7,19 @@
 {% set home_abs = site_url ~ loc.code ~ '/' %}
 {% set crumbs = [{"@type": "ListItem", "position": 1, "name": "Home", "item": home_abs}] %}
 {% if kind == 'brand' %}{% set crumbs = crumbs + [{"@type": "ListItem", "position": 2, "name": "Merken", "item": home_abs ~ "merken/"}] %}{% endif %}
+{% if kind == 'gift' %}{% set crumbs = crumbs + [{"@type": "ListItem", "position": 2, "name": "Cadeau", "item": home_abs ~ "cadeau/"}] %}{% endif %}
 {% set crumbs = crumbs + [{"@type": "ListItem", "position": (crumbs | length) + 1, "name": title, "item": canonical}] %}
 <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs} | tojson }}</script>
 {% endblock %}
 {% block content %}
-<nav class="crumbs" aria-label="Kruimelpad"><a href="{{ url('/' ~ loc.code ~ '/') }}">Home</a><span aria-hidden="true">/</span>{% if kind == 'brand' %}<a href="{{ url('/' ~ loc.code ~ '/merken/') }}">Merken</a><span aria-hidden="true">/</span>{% endif %}<span aria-current="page">{{ title }}</span></nav>
+<nav class="crumbs" aria-label="Kruimelpad"><a href="{{ url('/' ~ loc.code ~ '/') }}">Home</a><span aria-hidden="true">/</span>{% if kind == 'brand' %}<a href="{{ url('/' ~ loc.code ~ '/merken/') }}">Merken</a><span aria-hidden="true">/</span>{% endif %}{% if kind == 'gift' %}<a href="{{ url('/' ~ loc.code ~ '/cadeau/') }}">Cadeau</a><span aria-hidden="true">/</span>{% endif %}<span aria-current="page">{{ title }}</span></nav>
 <div class="h-row"><h1 class="h-page">{{ title }}</h1></div>
 {% if lead %}<p class="lead">{{ lead }}</p>{% endif %}
+{% if chips %}<nav class="chip-row bleed mt" aria-label="Ander budget">{% for label, href, on in chips %}<a class="chip{{ ' on' if on }}" href="{{ url(href) }}"{% if on %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endif %}
 {% if items | length > 3 %}<div class="sortbar mt" role="group" aria-label="Sorteren"><span class="l">Sorteer</span>{% for k, l in SORTS if not (kind == 'deals' and k == '') %}<button type="button" class="chip{{ ' on' if (k == 'deal' if kind == 'deals' else not k) }}" data-sort="{{ k }}" aria-pressed="{{ 'true' if (k == 'deal' if kind == 'deals' else not k) else 'false' }}">{{ l }}</button>{% endfor %}</div>{% endif %}
 <div class="rlist mt js-sortable">
 {% for v in items %}{{ card(v, loc) }}
-{% else %}<div class="empty">{% if kind == 'deals' %}Nog geen deals: daarvoor meten we eerst een paar dagen de prijzen. Kijk intussen bij <a href="{{ url('/' ~ loc.code ~ '/zoeken/') }}">alle parfums</a>.{% else %}Nog geen parfums met een prijs in deze lijst.{% endif %}</div>
+{% else %}<div class="empty">{% if kind == 'gift' %}Vandaag geen parfums binnen dit budget bij onze winkels. Kijk bij een hoger budget.{% elif kind == 'deals' %}Nog geen deals: daarvoor meten we eerst een paar dagen de prijzen. Kijk intussen bij <a href="{{ url('/' ~ loc.code ~ '/zoeken/') }}">alle parfums</a>.{% else %}Nog geen parfums met een prijs in deze lijst.{% endif %}</div>
 {% endfor %}
 </div>
 {% if kind == 'deals' and items %}<p class="fine mt">Een deal is een parfum dat vandaag minstens 8% onder zijn gemiddelde prijs van 90 dagen zit, op de laagste prijs zit die we ooit zagen (beide pas na 14 dagen meten), of waar de goedkoopste winkel minstens € 3 scheelt met de duurste.</p>{% endif %}

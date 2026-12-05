@@ -13,6 +13,13 @@
 <p>Van bol krijgen we de gegevens via de API van het partnerprogramma van bol; bij die prijzen staat “Gegevens van bol”. Van andere winkels lezen we de productlijst die ze via hun partnerprogramma aan vergelijkers geven (bij Awin of Daisycon). We halen zelf geen winkelpagina's op. We werken de prijzen een paar keer per dag bij en tonen alleen prijzen die we de laatste {{ site.stale_hours | int }} uur controleerden (bij bol de laatste 36 uur).</p>
 <h2 id="winkels">Winkels in {{ loc.country_name }}</h2>
 <p>{% if shops_live %}Met prijzen vandaag: {{ shops_live | join(', ') }}.{% else %}De eerste prijzen komen eraan.{% endif %} We vergelijken dus niet de hele markt.{% if site.contact_email %} Ben je een parfumwinkel en wil je erbij? Mail naar {{ site.contact_email }}.{% endif %}</p>
+<h2>Andere inhoud</h2>
+<p>Bestaat hetzelfde parfum in een andere inhoud (bijvoorbeeld 50 ml en 100 ml), dan tonen we op de pagina elke inhoud met haar laagste prijs en de prijs per ml. We herkennen ze aan het merk, de naam van de geur, de soort (eau de parfum, eau de toilette) en voor wie; een fles met een andere naam kan ontbreken.</p>
+<h2 id="beoordelingen">Beoordelingen</h2>
+<p>Bij een parfum tonen we het gemiddelde cijfer dat klanten het gaven, met het aantal beoordelingen en de winkels waar ze vandaan komen: bol, en winkels die hun beoordelingen in hun productlijst meegeven. Het gemiddelde weegt elke winkel mee naar haar aantal beoordelingen. We tonen een cijfer pas vanaf 5 beoordelingen.</p>
+<p>Wij verzamelen zelf geen beoordelingen en kunnen niet nagaan of ze van klanten komen die het parfum kochten: dat doen de winkels elk op hun eigen manier. We tonen alleen het cijfer, geen reviewteksten. Het cijfer verandert niets aan de volgorde van de prijzen.</p>
+<h2 id="cadeau">Cadeautips</h2>
+<p>Op de cadeaupagina's staan per budget de populairste parfums die vandaag hoogstens dat bedrag kosten bij de goedkoopste winkel, met de verzendkosten als de winkel ze bekendmaakt. Per parfum kiezen we de grootste fles binnen het budget; flesjes onder 15 ml laten we weg. Populair betekent: hoog in de verkooplijsten van bol. Niemand betaalt voor een plaats.</p>
 <h2>Wanneer is een prijs goed?</h2>
 <p>Parfum heeft geen adviesprijs waar we op kunnen bouwen, dus vergelijken we met wat we zelf gemeten hebben. Na 14 dagen meten geven we een oordeel: <strong>Laagste prijs ooit</strong> (de laagste prijs die we voor deze fles in {{ loc.country_name }} zagen), <strong>onder gemiddeld</strong> (minstens 8% onder het gemiddelde van de laatste 90 dagen), <strong>Normale prijs</strong> of <strong>Boven gemiddeld</strong> (meer dan 5% boven dat gemiddelde). Zonder 14 dagen metingen geven we geen oordeel.</p>
 <h2 id="geld">Hoe we geld verdienen</h2>

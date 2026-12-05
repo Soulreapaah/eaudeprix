@@ -44,7 +44,7 @@
   <div class="wrap bar">
     <a class="logo" href="{{ url('/' ~ loc.code ~ '/') }}" aria-label="{{ site.name }}, naar de startpagina">{{ logo('logo-svg') }}</a>
     <form class="top-search sbox" role="search" action="{{ url('/' ~ loc.code ~ '/zoeken/') }}" data-index="{{ url('/' ~ loc.code ~ '/search-index.json') }}">
-      <div class="sform">{{ icon('search') }}<label class="sr" for="q">Zoek een parfum</label><input id="q" name="q" type="search" placeholder="Zoek op merk, parfum of EAN" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="sugg"><button class="kbd" type="submit">Zoek</button></div>
+      <div class="sform">{{ icon('search') }}<label class="sr" for="q">Zoek een parfum</label><input id="q" name="q" type="search" placeholder="Zoek op merk, parfum of EAN" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="sugg"><button type="button" class="scan-btn js-scan" aria-label="Scan de streepjescode van een parfum met je camera" title="Scan een streepjescode" hidden>{{ icon('scan') }}</button><button class="kbd" type="submit">Zoek</button></div>
       <div class="sugg" id="sugg" role="listbox" hidden></div>
     </form>
     <div class="top-tools">
@@ -52,9 +52,17 @@
     </div>
   </div>
   <nav class="nav" aria-label="Hoofdmenu"><div class="wrap">
-    <div class="nav-row">{% call navlink('deals', 'Deals') %}<span class="nav-pill">{{ icon('tag') }}Deals</span>{% endcall %}{% for g, label, slug in genders %}{{ navlink(slug, label) }}{% endfor %}{{ navlink('merken', 'Merken') }}{% call navlink('zoeken', 'Alle parfums') %}{{ icon('filter') }}Alle parfums{% endcall %}</div>
+    <div class="nav-row">{% call navlink('deals', 'Deals') %}<span class="nav-pill">{{ icon('tag') }}Deals</span>{% endcall %}{% for g, label, slug in genders %}{{ navlink(slug, label) }}{% endfor %}{{ navlink('cadeau', 'Cadeau') }}{{ navlink('merken', 'Merken') }}{% call navlink('zoeken', 'Alle parfums') %}{{ icon('filter') }}Alle parfums{% endcall %}</div>
   </div></nav>
 </header>
+<dialog class="scan" id="scan" aria-labelledby="scan-h" data-lib="{{ url('/static/vendor/zxing-0.21.3.min.js') }}">
+  <div class="scan-in">
+    <p class="scan-h" id="scan-h">Richt je camera op de streepjescode</p>
+    <div class="scan-v"><video playsinline muted></video><span class="scan-line" aria-hidden="true"></span></div>
+    <p class="scan-msg" aria-live="polite">Het beeld blijft op je toestel: we sturen niets door.</p>
+    <button type="button" class="btn btn-secondary btn-block js-scan-x">Sluiten</button>
+  </div>
+</dialog>
 <main class="wrap" id="main">
 {% block content %}{% endblock %}
 </main>

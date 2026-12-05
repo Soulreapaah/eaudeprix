@@ -18,7 +18,7 @@
     {% if label %}<span class="tag tag-{{ label[1] }} pcard-label">{{ label[0] }}</span>{% endif %}
   </div>
   <h3 class="pcard-t"><a href="{{ href }}">{{ s.name }}</a></h3>
-  <p class="pcard-meta"><span class="pcard-theme">{{ s.brand }}</span>{% if s.kind %}<span class="pcard-no">&nbsp;· {{ s.kind }}</span>{% endif %}</p>
+  <p class="pcard-meta"><span class="pcard-theme">{{ s.brand }}</span>{% if s.kind %}<span class="pcard-no">&nbsp;· {{ s.kind }}</span>{% endif %}{% if v.rating %}<span class="pcard-rate"><span class="stars stars-sm" style="--pct:{{ v.rating.pct }}%" aria-hidden="true"></span>{{ v.rating.avg | dec1 }} <small>({{ v.rating.n | nl_int }})</small></span>{% endif %}</p>
   <div class="pq">
     <ul class="pq-rows">{% if b %}
       <li class="pq-row"><span class="pq-pp"><b class="pq-p">{{ b.total | eur }}</b></span><span class="pq-at">{% if v.n_shops > 1 %}laagste van {{ v.n_shops }} winkels{% else %}bij {{ b.shop.name }}{% endif %}</span><a class="btn btn-primary pq-btn" data-go="{{ b.shop.name }}|{{ loc.country }}" href="{{ b.url }}" rel="{{ 'sponsored ' if b.paid }}nofollow noopener" target="_blank" aria-label="Naar {{ b.shop.name }}, {{ b.total | eur }}"><span class="pq-btn-l">Naar {{ b.shop.name }}</span>{{ icon('external') }}</a></li>

@@ -9,11 +9,12 @@ const ARROW = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable
 const EXT = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 const INDEX = {};
 // search-index.json rows (eaudeprix/build.py index_row): [ean, name, brand, price, our page, photo, kind, ml, gender,
-//   shops in stock, label, cheapest shop, its link, sponsored (1/0), price difference between shops, deal score, rank]
+//   shops in stock, label, cheapest shop, its link, sponsored (1/0), price difference between shops, deal score, rank,
+//   [rating out of 5, number of ratings] or null]
 function loadIndex(url){
   if (!INDEX[url]) INDEX[url] = fetch(url).then(r => r.json()).then(rows => rows.map(r => ({n:r[0], name:r[1], brand:r[2], price:r[3], url:r[4], img:r[5],
     kind:r[6], ml:r[7], gender:r[8], shops:r[9] || 0, label:r[10] || '', shop:r[11] || '', go:r[12] || '', sponsored:!!r[13], spread:r[14] || 0,
-    deal:r[15] || 0, rank:r[16], key:' ' + norm(r[1] + ' ' + r[2] + ' ' + r[6] + ' ' + r[0])})));
+    deal:r[15] || 0, rank:r[16], rating:r[17] || null, key:' ' + norm(r[1] + ' ' + r[2] + ' ' + r[6] + ' ' + r[0])})));
   return INDEX[url];
 }
 // one sort for the lists and the search page (SORTS in eaudeprix/build.py); without the number a product goes last
@@ -43,7 +44,9 @@ function search(rows, q){
 // the same card as the card macro (templates/macros.html)
 const card = r => {
   const cc = (location.pathname.match(/^\/nl-(be|nl)\//) || [])[1] || '';
-  const meta = `<span class="pcard-theme">${esc(r.brand)}</span>${r.kind ? `<span class="pcard-no">&nbsp;· ${esc(r.kind)}</span>` : ''}`;
+  const dec1 = v => Number(v).toFixed(1).replace('.', ',');
+  const meta = `<span class="pcard-theme">${esc(r.brand)}</span>${r.kind ? `<span class="pcard-no">&nbsp;· ${esc(r.kind)}</span>` : ''}`
+    + (r.rating ? `<span class="pcard-rate"><span class="stars stars-sm" style="--pct:${(r.rating[0] / 5 * 100).toFixed(1)}%" aria-hidden="true"></span>${dec1(r.rating[0])} <small>(${Number(r.rating[1]).toLocaleString('nl-BE')})</small></span>` : '');
   const price = r.price != null && r.go
     ? `<li class="pq-row"><span class="pq-pp"><b class="pq-p">${euro(r.price)}</b></span><span class="pq-at">${r.shops > 1 ? `laagste van ${r.shops} winkels` : `bij ${esc(r.shop)}`}</span><a class="btn btn-primary pq-btn" data-go="${esc(r.shop)}|${cc.toUpperCase()}" href="${esc(r.go)}" rel="${r.sponsored ? 'sponsored ' : ''}nofollow noopener" target="_blank" aria-label="Naar ${esc(r.shop)}, ${euro(r.price)}"><span class="pq-btn-l">Naar ${esc(r.shop)}</span>${EXT}</a></li>`
     : `<li class="pq-row is-none"><span class="pq-na">Nu niet op voorraad</span><a class="btn btn-secondary pq-btn" href="${esc(r.url)}"><span class="pq-btn-l">Bekijk prijzen</span>${ARROW}</a></li>`;
@@ -113,7 +116,7 @@ if (results){
       const max = parseFloat(f.max) || 0, min = parseFloat(f.min) || 0;
       let hits = base.filter(r => (!f.merk || r.brand === f.merk) && (!f.voor || r.gender === f.voor) && (!f.soort || r.kind === f.soort)
         && (!max || (r.price != null && r.price <= max)) && (!min || (r.price != null && r.price >= min))
-        && (!f.stock || r.price != null) && (!f.multi || r.shops >= 2));
+        && (!f.stock || r.price != null) && (!f.multi || r.shops >= 2) && (!f.rated || r.rating));
       if (!(sort === 'rel' && q)) hits = sortRows(hits, sort);
       title.textContent = q ? `Resultaten voor “${q}”` : (f.merk ? `${f.merk} parfum` : 'Alle parfums');
       count.textContent = `${hits.length.toLocaleString('nl-BE')} ${hits.length === 1 ? 'parfum' : 'parfums'}`;
@@ -124,7 +127,7 @@ if (results){
       for (const [k, v] of Object.entries(f)) if (v) p.set(k, v);
       if (sort !== 'rel') p.set('sort', sort);
       history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
-      const n = ['merk', 'voor', 'soort', 'min', 'max', 'stock', 'multi'].filter(k => f[k]).length;
+      const n = ['merk', 'voor', 'soort', 'min', 'max', 'stock', 'multi', 'rated'].filter(k => f[k]).length;
       if (nBadge) { nBadge.textContent = String(n); nBadge.hidden = !n; }
     };
     if (openBtn) openBtn.addEventListener('click', () => showPanel(!panel.classList.contains('open')));
@@ -217,10 +220,77 @@ document.querySelectorAll('[data-row]').forEach(sec => {
   sync();
 });
 
+// ---------- scanning a barcode with the camera: read on the device, only the number is used ----------
+(() => {
+  const dlg = document.getElementById('scan'), btns = document.querySelectorAll('.js-scan');
+  const md = navigator.mediaDevices;
+  if (!dlg || !btns.length || !window.isSecureContext || !md || !md.getUserMedia || !dlg.showModal) return;
+  btns.forEach(b => { b.hidden = false; });
+  const video = dlg.querySelector('video'), msg = dlg.querySelector('.scan-msg'), form = document.querySelector('form.sbox');
+  const KEEP = 'Het beeld blijft op je toestel: we sturen niets door.';
+  let stream = null, timer = null, reader = null, done = false;
+  const stop = () => {
+    clearInterval(timer); timer = null;
+    if (reader) { try { reader.reset(); } catch (e) {} reader = null; }
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    video.srcObject = null;
+  };
+  const found = async code => {
+    if (done) return;
+    done = true;
+    stop();
+    const digits = String(code).replace(/\D/g, ''), n = digits.padStart(13, '0');
+    msg.textContent = `Gevonden: ${digits}. Even zoeken…`;
+    let hit = null;
+    try { hit = form && form.dataset.index ? (await loadIndex(form.dataset.index)).find(r => r.n === n) : null; } catch (e) {}
+    location.href = hit ? hit.url : (form ? form.action : location.pathname.replace(/^(\/[a-z]{2}-[a-z]{2}\/).*$/, '$1zoeken/')) + '?q=' + encodeURIComponent(digits);
+  };
+  const lib = () => new Promise((ok, no) => {
+    if (window.ZXing) return ok(window.ZXing);
+    const s = document.createElement('script');
+    s.src = dlg.dataset.lib; s.onload = () => ok(window.ZXing); s.onerror = no;
+    document.head.appendChild(s);
+  });
+  const start = async () => {
+    done = false;
+    msg.textContent = 'Camera starten…';
+    dlg.showModal();
+    try { stream = await md.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false}); }
+    catch (e) { msg.textContent = 'Geen toegang tot de camera. Typ het nummer onder de streepjescode in het zoekveld.'; return; }
+    video.srcObject = stream;
+    try { await video.play(); } catch (e) {}
+    msg.textContent = KEEP;
+    let native = null;
+    try {
+      if ('BarcodeDetector' in window) {
+        const f = await window.BarcodeDetector.getSupportedFormats();
+        if (f.includes('ean_13')) native = new window.BarcodeDetector({formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'].filter(x => f.includes(x))});
+      }
+    } catch (e) { native = null; }
+    if (native) {
+      timer = setInterval(async () => {
+        if (!stream || video.readyState < 2) return;
+        try { const c = await native.detect(video); if (c && c[0]) found(c[0].rawValue); } catch (e) {}
+      }, 250);
+      return;
+    }
+    try {
+      const Z = await lib();
+      const hints = new Map();
+      hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
+      reader = new Z.BrowserMultiFormatReader(hints, 250);
+      reader.decodeFromStream(stream, video, res => { if (res) found(res.getText()); });
+    } catch (e) { msg.textContent = 'Scannen lukt niet in deze browser. Typ het nummer onder de streepjescode in het zoekveld.'; }
+  };
+  btns.forEach(b => b.addEventListener('click', start));
+  dlg.querySelector('.js-scan-x').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('close', stop);
+})();
+
 // click-outs: counted anonymously (shop, country, kind of page, EAN); no cookie, no identifier. See /api/clicks.
 (() => {
   if (!navigator.sendBeacon) return;
-  const KINDS = {'': 'home', deals: 'deals', merken: 'brand', merk: 'brand', damesparfum: 'category', herenparfum: 'category', 'unisex-parfum': 'category', zoeken: 'search', parfum: 'product'};
+  const KINDS = {'': 'home', deals: 'deals', merken: 'brand', merk: 'brand', damesparfum: 'category', herenparfum: 'category', 'unisex-parfum': 'category', cadeau: 'category', zoeken: 'search', parfum: 'product'};
   const kind = () => KINDS[location.pathname.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/|$)/, '').split('/').filter(Boolean)[0] || ''] || 'other';
   const send = e => {
     if (e.type === 'auxclick' && e.button !== 1) return;

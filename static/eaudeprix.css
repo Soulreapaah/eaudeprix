@@ -33,3 +33,63 @@
    long) pushes the lines under it down instead of running over them */
 .rlist.rlist-row>.pcard-v5{display:flex}
 .rlist.rlist-row>.pcard-v5>.pq{margin-top:auto;align-self:stretch} /* base.css aligns it to the start, which in a column makes it as narrow as its text */
+
+/* stars: five star shapes as a mask over one bar that is filled up to --pct (the average out of 5); the number always
+   stands next to them, so the stars only repeat it */
+:root{--star:#c77d0a;--star-off:#e1d4da}
+.stars{--size:16px;--w:calc(var(--size) * 1.1);display:inline-block;flex:none;width:calc(var(--w) * 5);height:var(--size);vertical-align:-2px;
+  background:linear-gradient(90deg,var(--star) var(--pct,0%),var(--star-off) var(--pct,0%));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.2 0 26.4 24'%3E%3Cpath d='M12 1.8l3.1 6.4 7 .9-5.1 4.9 1.3 7L12 17.6 5.7 21l1.3-7-5.1-4.9 7-.9z'/%3E%3C/svg%3E") 0 0/var(--w) var(--size) repeat-x;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.2 0 26.4 24'%3E%3Cpath d='M12 1.8l3.1 6.4 7 .9-5.1 4.9 1.3 7L12 17.6 5.7 21l1.3-7-5.1-4.9 7-.9z'/%3E%3C/svg%3E") 0 0/var(--w) var(--size) repeat-x}
+.stars-sm{--size:12px;vertical-align:-1px}
+.stars-lg{--size:22px}
+.sp-rate{margin-top:6px}
+.sp-rate a:not(.btn):not(.chip){display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;color:var(--ink);text-decoration:none}
+.sp-rate-c{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.sp-rate-n{font:800 16px/20px var(--font-body)}
+.sp-rate-c{font:600 13px/18px var(--font-body);color:var(--blue)}
+.pcard-rate{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding-left:8px;font-weight:700;color:var(--ink);white-space:nowrap}
+.pcard-rate small{font-weight:500;color:var(--ink-2);font-size:11px}
+.rate-box{display:flex;align-items:center;gap:16px;margin-top:8px}
+.rate-big{font:800 40px/44px var(--font-body);letter-spacing:-.02em}
+.rate-box p{margin-top:4px;font-size:13px;line-height:19px;color:var(--ink-2)}
+/* other sizes of the same product: one tile per size with its lowest price and the price per unit */
+.sizes{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-top:14px}
+.sizes-l{flex-basis:100%;font:700 11px/14px var(--font-body);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+.size{display:grid;align-content:start;gap:1px;min-width:96px;padding:8px 12px;border-radius:var(--r);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line-2);color:var(--ink);text-decoration:none}
+.size:hover{text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--blue)}
+.size.on{background:var(--blue-tint);box-shadow:inset 0 0 0 2px var(--blue)}
+.size b{font:700 14px/19px var(--font-body)}
+.size-p{font:700 13px/18px var(--font-body)}
+.size-p.na{font-weight:500;color:var(--ink-2)}
+.size small{font-size:11px;line-height:15px;color:var(--ink-2)}
+.size em{font:700 11px/15px var(--font-body);font-style:normal;color:var(--good)}
+.o-free{color:var(--good);font-weight:600}
+/* scanning a barcode: the button in the search field and the camera view */
+.scan-btn{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border:0;border-radius:6px;background:transparent;color:var(--ink-2);cursor:pointer}
+.scan-btn:hover{background:var(--panel);color:var(--ink)}
+.scan-btn .ico{width:22px;height:22px}
+dialog.scan{border:0;padding:0;width:min(440px,94vw);border-radius:var(--r-card);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-pop)}
+dialog.scan::backdrop{background:rgba(31,21,32,.8)}
+.scan-in{display:grid;gap:12px;padding:16px}
+.scan-h{font:800 17px/22px var(--font-body)}
+.scan-v{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:var(--r);background:#000}
+.scan-v video{display:block;width:100%;height:100%;object-fit:cover}
+.scan-line{position:absolute;left:12%;right:12%;top:50%;height:2px;background:var(--red-dot);box-shadow:0 0 8px var(--red-dot);animation:scan-move 1.6s ease-in-out infinite alternate}
+@keyframes scan-move{from{transform:translateY(-48px)}to{transform:translateY(48px)}}
+@media (prefers-reduced-motion:reduce){.scan-line{animation:none}}
+.scan-msg{font-size:13px;line-height:19px;color:var(--ink-2)}
+/* the gift block on the start page in the weeks before an occasion, and the gift pages */
+.gift-band{display:grid;gap:12px;margin-top:16px;padding:16px;border-radius:var(--r-card);background:linear-gradient(120deg,var(--yellow-soft),#f8e7ee);box-shadow:var(--shadow)}
+@media (min-width:900px){.gift-band{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:16px 20px}}
+.gift-l{display:block;font:700 11px/14px var(--font-body);text-transform:uppercase;letter-spacing:.06em;color:var(--cta)}
+.gift-t h2{margin-top:2px;font:800 19px/24px var(--font-body);letter-spacing:-.01em}
+.gift-t p{margin-top:2px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.gift-links{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.gift-links::-webkit-scrollbar{display:none}
+@media (min-width:900px){.gift-links{flex-wrap:wrap;overflow:visible;margin:0;padding:0}}
+.gift-links .chip{background:var(--surface)}
+.gift-links .chip:hover{background:var(--panel)}
+.gift-all .ico{width:16px;height:16px}
+.gift-chips{margin-top:8px}
+.gift-h{margin-top:24px;font:800 20px/26px var(--font-body)}

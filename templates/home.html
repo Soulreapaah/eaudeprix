@@ -16,6 +16,13 @@
   <span class="chip-row-l" aria-hidden="true">Voor</span>{% for g, label, slug in genders %}<a class="chip" href="{{ url(base ~ slug ~ '/') }}">{{ label }}</a>{% endfor %}<a class="chip" href="{{ url(base ~ 'deals/') }}">Deals</a>
 </nav>
 
+{% if gift and gift.occasion and gift.links %}
+<section class="gift-band" aria-labelledby="h-gift">
+  <div class="gift-t"><span class="gift-l">{{ gift.occasion.label }}</span><h2 id="h-gift">{{ gift.occasion.title }}</h2><p>Populaire parfums die vandaag binnen je budget vallen.</p></div>
+  <nav class="gift-links" aria-label="Cadeau per budget">{% for label, href in gift.links %}<a class="chip" href="{{ url(href) }}">{{ label }}</a>{% endfor %}<a class="chip gift-all" href="{{ url(gift.hub) }}">Alle cadeautips{{ icon('arrow') }}</a></nav>
+</section>
+{% endif %}
+
 {% if not n_products %}
 <div class="state mt"><span class="state-ic" aria-hidden="true">{{ icon('store') }}</span><div><b>De eerste prijzen komen eraan</b><p>We zijn net begonnen met het verzamelen van parfumprijzen in {{ loc.country_name }}. Binnen een dag staan hier de eerste parfums met hun prijs.</p></div></div>
 {% endif %}

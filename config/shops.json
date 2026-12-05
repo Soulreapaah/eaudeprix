@@ -50,9 +50,11 @@
       "merchant": "^ici\\s*paris\\s*xl.*\\bbe\\b"
      },
      "ship_fee": 0,
-     "free_from": 0,
+     "free_from": 25,
      "verified": false,
-     "delivery": ""
+     "delivery": "",
+     "free_verified": true,
+     "_checked": "5 dec 2026, iciparisxl.be: gratis levering vanaf € 25 op alle online bestellingen (eigen site). Wat verzending onder € 25 kost, staat er niet: daaronder is de verzending onbekend."
     },
     "NL": {
      "base": "https://www.iciparisxl.nl",
@@ -61,9 +63,11 @@
       "merchant": "^ici\\s*paris\\s*xl.*\\bnl\\b"
      },
      "ship_fee": 0,
-     "free_from": 0,
+     "free_from": 25,
      "verified": false,
-     "delivery": ""
+     "delivery": "",
+     "free_verified": true,
+     "_checked": "5 dec 2026, iciparisxl.nl: gratis levering vanaf € 25 op alle online bestellingen (eigen site). Wat verzending onder € 25 kost, staat er niet: daaronder is de verzending onbekend."
     }
    }
   },
