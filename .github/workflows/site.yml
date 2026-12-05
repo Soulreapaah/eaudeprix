@@ -10,6 +10,7 @@ on:
         description: "Minuten voor het ophalen van prijzen (hoogstens 30)"
         default: "10"
   # Een wijziging aan de site op main gaat vanzelf live: eerst de tests, dan bouwen met de prijzen van de laatste ronde.
+  # Met [ronde] in de commitboodschap haalt zo'n push ook prijzen en beoordelingen op, zoals een geplande ronde.
   push:
     branches: [main]
     paths: ["eaudeprix/**", "templates/**", "static/**", "public/**", "functions/**", "config/**", "tests/**", "requirements.txt", ".github/workflows/site.yml"]
@@ -30,6 +31,8 @@ jobs:
       INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
       CF_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'eaudeprix' }}
       HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      # a full round: a scheduled or manual run, or a push that asks for it
+      ROUND: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[ronde]') }}
     steps:
       - uses: actions/checkout@v5
 
@@ -64,15 +67,15 @@ jobs:
 
       # De catalogus komt uit bol (populaire parfums per categorie); hij wordt wekelijks ververst.
       - name: Catalogus bijwerken (wekelijks)
-        if: github.event_name != 'push'
+        if: env.ROUND == 'true'
         env:
           BOL_CLIENT_ID: ${{ secrets.BOL_CLIENT_ID }}
           BOL_CLIENT_SECRET: ${{ secrets.BOL_CLIENT_SECRET }}
         run: python -m eaudeprix.catalog --if-older-than 7
 
-      # Na een wijziging aan de site (push) worden geen prijzen opgehaald: de site wordt herbouwd met de laatste prijzen.
+      # Na een gewone wijziging aan de site (push zonder [ronde]) worden geen prijzen opgehaald: de site wordt herbouwd met de laatste prijzen.
       - name: Prijzen ophalen
-        if: github.event_name != 'push'
+        if: env.ROUND == 'true'
         env:
           BOL_CLIENT_ID: ${{ secrets.BOL_CLIENT_ID }}
           BOL_CLIENT_SECRET: ${{ secrets.BOL_CLIENT_SECRET }}
@@ -86,7 +89,7 @@ jobs:
       # Klantbeoordelingen van bol (cijfer en aantal, geen teksten): elk parfum om de 14 dagen, hoogstens 4 minuten per ronde.
       # Lukt het niet, dan blijft de site gewoon de vorige cijfers tonen.
       - name: Beoordelingen ophalen
-        if: github.event_name != 'push'
+        if: env.ROUND == 'true'
         continue-on-error: true
         env:
           BOL_CLIENT_ID: ${{ secrets.BOL_CLIENT_ID }}
@@ -124,11 +127,11 @@ jobs:
           retention-days: 3
 
       - name: Gewijzigde pagina's melden (IndexNow)
-        if: env.HAS_CF == 'true' && github.event_name != 'push'
+        if: env.HAS_CF == 'true' && env.ROUND == 'true'
         run: python -m eaudeprix.indexnow --dist dist || true
 
       - name: Doorkliks bewaren
-        if: env.HAS_CF == 'true' && github.event_name != 'push'
+        if: env.HAS_CF == 'true' && env.ROUND == 'true'
         continue-on-error: true
         env:
           ALERTS_ADMIN_SECRET: ${{ secrets.ALERTS_ADMIN_SECRET }}
@@ -138,7 +141,7 @@ jobs:
 
       # Prijsalarmen per mail via Brevo, na de publicatie. Zonder BREVO_API_KEY gebeurt er niets (en zie je geen formulier).
       - name: Prijsalarmen versturen
-        if: env.HAS_CF == 'true' && github.event_name != 'push'
+        if: env.HAS_CF == 'true' && env.ROUND == 'true'
         continue-on-error: true
         env:
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
