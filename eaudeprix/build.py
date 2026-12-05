@@ -82,12 +82,35 @@ def dec1(v):
     return f"{float(v):.1f}".replace(".", ",")
 
 
+def line_key(s):
+    """The same perfume whatever its size or how its kind is written: brand and line."""
+    return (slugify(s.get("brand") or ""), slugify(s["line"])) if s.get("line") else None
+
+
 def size_key(s):
     """Bottles of one perfume in other sizes share this key: brand, line, kind and for whom. Without a line or a
     content there is no key."""
     if not s.get("line") or not s.get("ml"):
         return None
     return slugify(s.get("brand") or ""), slugify(s["line"]), slugify(s.get("kind") or ""), s.get("gender") or ""
+
+
+def rating_scope(items, ratings, key_of):
+    """bol counts the reviews of a product family together: the same average and number at several EANs of one brand.
+    Per EAN "sizes" when the others are the same product in another size (shown, with that note), "family" when they are
+    other products (not shown: those numbers say little about this one). An EAN that is not listed has its own ratings.
+    Below 10 ratings an equal pair is as likely a coincidence, so it counts as its own."""
+    groups = {}
+    for n, v in ratings.items():
+        if v and v[0] and v[1] and v[1] >= 10 and n in items:
+            groups.setdefault((slugify(items[n].get("brand") or ""), v[0], v[1]), []).append(n)
+    scope = {}
+    for ns in groups.values():
+        if len(ns) > 1:
+            keys = {key_of(items[n]) for n in ns}
+            for n in ns:
+                scope[n] = "sizes" if len(keys) == 1 and None not in keys else "family"
+    return scope
 
 
 def sizes_of(v, group, path_of):
@@ -290,6 +313,7 @@ class Site:
         self.env = Environment(loader=FileSystemLoader(str(ROOT / "templates")), autoescape=select_autoescape(["html"]),
                                trim_blocks=True, lstrip_blocks=True)
         self.ratings = (load_json(DATA / "ratings.json", {}) or {}).get("bol", {})
+        self.rating_scope = rating_scope(self.items, self.ratings, line_key)
         self.env.filters.update(eur=eur, nl_date=nl_date, nl_datetime=nl_datetime, nl_int=nl_int, slug=slugify, ml=ml,
                                 lcfirst=lcfirst, short=short, dec1=dec1)
         self.env.globals.update(site=self.cfg, url=self.url, year=self.now.year, locales=self.locales, SORTS=SORTS,
@@ -353,20 +377,21 @@ class Site:
         the average weighted by each source's number of ratings, or None under RATING_MIN ratings in total."""
         parts = []
         b = self.ratings.get(n)
-        if b and b[0] and b[1]:
-            parts.append(((self.shops.get("bol") or {}).get("name", "bol"), float(b[0]), int(b[1])))
+        scope = self.rating_scope.get(n)
+        if b and b[0] and b[1] and scope != "family":
+            parts.append(((self.shops.get("bol") or {}).get("name", "bol"), float(b[0]), int(b[1]), "alle formaten samen" if scope == "sizes" else ""))
         seen = set()
         for o in offers:
             r = o.get("rating")
             if r and o["shop"]["id"] != "bol" and o["shop"]["id"] not in seen:
                 seen.add(o["shop"]["id"])
-                parts.append((o["shop"]["name"], float(r[0]), int(r[1])))
+                parts.append((o["shop"]["name"], float(r[0]), int(r[1]), ""))
         total = sum(p[2] for p in parts)
         if total < RATING_MIN:
             return None
         avg = sum(p[1] * p[2] for p in parts) / total
         return {"avg": round(avg, 2), "n": total, "pct": round(avg / 5 * 100, 1),
-                "sources": [(name, count) for name, _, count in sorted(parts, key=lambda p: -p[2])]}
+                "sources": [(name, count, note) for name, _, count, note in sorted(parts, key=lambda p: -p[2])]}
 
     def rows(self, n):
         if n not in self._hist:

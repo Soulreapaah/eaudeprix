@@ -92,7 +92,7 @@
   {% if v.rating %}{% set r = v.rating %}
   <section class="sec-card" id="beoordelingen" aria-labelledby="h-rate">
     <h2 id="h-rate">Beoordelingen</h2>
-    <div class="rate-box"><b class="rate-big">{{ r.avg | dec1 }}</b><div><span class="stars stars-lg" style="--pct:{{ r.pct }}%" role="img" aria-label="{{ r.avg | dec1 }} van 5 sterren"></span><p>{{ r.n | nl_int }} {{ 'beoordeling' if r.n == 1 else 'beoordelingen' }} {% if r.sources | length == 1 %}bij {{ r.sources[0][0] }}{% else %}bij {% for name, count in r.sources %}{{ name }} ({{ count | nl_int }}){{ ', ' if loop.revindex > 2 }}{{ ' en ' if loop.revindex == 2 }}{% endfor %}{% endif %}</p></div></div>
+    <div class="rate-box"><b class="rate-big">{{ r.avg | dec1 }}</b><div><span class="stars stars-lg" style="--pct:{{ r.pct }}%" role="img" aria-label="{{ r.avg | dec1 }} van 5 sterren"></span><p>{{ r.n | nl_int }} {{ 'beoordeling' if r.n == 1 else 'beoordelingen' }} {% if r.sources | length == 1 %}bij {{ r.sources[0][0] }}{% if r.sources[0][2] %} ({{ r.sources[0][2] }}){% endif %}{% else %}bij {% for name, count, note in r.sources %}{{ name }} ({{ count | nl_int }}{% if note %}, {{ note }}{% endif %}){{ ', ' if loop.revindex > 2 }}{{ ' en ' if loop.revindex == 2 }}{% endfor %}{% endif %}</p></div></div>
     <p class="fine mt">Het gemiddelde van de beoordelingen die klanten bij {{ 'die winkels' if r.sources | length > 1 else 'die winkel' }} gaven. Wij verzamelen ze niet zelf en kunnen niet nagaan of ze van kopers komen. We tonen alleen het cijfer, geen reviewteksten. <a href="{{ url('/' ~ loc.code ~ '/hoe-we-vergelijken/#beoordelingen') }}">Meer uitleg</a></p>
   </section>
   {% endif %}

@@ -151,3 +151,17 @@ def test_scanning_is_allowed_on_the_site_only(site):
     assert "camera=(self)" in (out / "_headers").read_text()
     assert (out / "static" / "vendor" / "zxing-0.21.3.min.js").exists()
     assert 'id="scan"' in (out / "nl-be" / "index.html").read_text()
+
+
+def test_ratings_bol_shares_over_other_perfumes_are_not_shown(site):
+    data, out = site
+    cat = load_json(data / "catalog.json")
+    by_line = {(s["brand"], s["line"], s["kind"]): n for n, s in cat["items"].items()}
+    libre, y = by_line[("Yves Saint Laurent", "Libre", "Eau de Parfum")], by_line[("Yves Saint Laurent", "Y", "Eau de Parfum")]
+    edp, edt = by_line[("Dior", "Sauvage", "Eau de Parfum")], by_line[("Dior", "Sauvage", "Eau de Toilette")]
+    day = today()
+    save_json(data / "ratings.json", {"bol": {libre: [4.5, 585, day], y: [4.5, 585, day], edp: [4.7, 300, day], edt: [4.7, 300, day]}})
+    run(out)
+    assert 'class="sp-rate"' not in page(out, "nl-be", cat["items"][libre])  # bol's numbers for several perfumes
+    html = page(out, "nl-be", cat["items"][edp])
+    assert 'class="sp-rate"' in html and "bij bol (alle formaten samen)" in html
