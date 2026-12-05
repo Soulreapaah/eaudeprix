@@ -71,6 +71,24 @@
   </section>
   {% endif %}
 
+  {# the price alert: hidden until /api/alerts/ping says sending works (static/app.js) #}
+  <section class="sec-card alarm js-alerts-wrap" id="alarm" aria-labelledby="h-alarm" hidden>
+    <h2 id="h-alarm">{{ icon('bell') }}Prijsalarm</h2>
+    <p class="fine">We mailen je als dit parfum in {{ loc.country_name }} goedkoper wordt. Eerst bevestig je je adres via een mail; elke mail heeft een stoplink.</p>
+    <form class="alarm-f js-alert-form" data-lc="{{ loc.code }}" data-n="{{ s.n }}" data-name="{{ s.name }}" data-base="{{ b.total if b else '' }}" novalidate>
+      <div class="alarm-modes" role="radiogroup" aria-label="Wanneer mailen we je?">
+        <label class="chip"><input class="sr" type="radio" name="mode" value="any" checked>Bij elke daling</label>
+        <label class="chip"><input class="sr" type="radio" name="mode" value="target">Onder mijn prijs</label>
+      </div>
+      <label class="alarm-target js-alert-target" hidden><span>Mijn prijs (€)</span><input class="input" type="text" name="target" inputmode="decimal" autocomplete="off" placeholder="{{ ((b.total * 0.9) | round(0, 'floor') | int) if b else '' }}"></label>
+      {% if not v.in_stock %}<label class="tog"><input type="checkbox" name="stock" value="1" checked> Ook als het weer op voorraad is</label>{% endif %}
+      <div class="field"><label class="sr" for="alarm-mail">E-mailadres</label><input class="input" id="alarm-mail" type="email" name="email" autocomplete="email" placeholder="jouw@e-mailadres" required><button type="submit" class="btn btn-primary">{{ icon('bell') }}Zet alarm</button></div>
+      <label class="hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="alarm-msg js-alert-msg" aria-live="polite"></p>
+      <p class="fine">Gratis, zonder account. We gebruiken je adres alleen voor dit alarm. <a href="{{ url('/' ~ loc.code ~ '/privacy/#prijsalarm') }}">Privacy</a></p>
+    </form>
+  </section>
+
   {% if v.rating %}{% set r = v.rating %}
   <section class="sec-card" id="beoordelingen" aria-labelledby="h-rate">
     <h2 id="h-rate">Beoordelingen</h2>

@@ -93,3 +93,13 @@ dialog.scan::backdrop{background:rgba(31,21,32,.8)}
 .gift-all .ico{width:16px;height:16px}
 .gift-chips{margin-top:8px}
 .gift-h{margin-top:24px;font:800 20px/26px var(--font-body)}
+/* the price alert on the product page (functions/api/alerts) */
+.alarm h2{display:flex;align-items:center;gap:8px}
+.alarm h2 .ico{width:22px;height:22px;color:var(--cta)}
+.alarm-f{display:grid;gap:10px;margin-top:12px;max-width:560px}
+.alarm-modes{display:flex;flex-wrap:wrap;gap:8px}
+.alarm-target{display:grid;gap:4px;font:600 13px/18px var(--font-body);color:var(--ink-2)}
+.alarm-target .input{max-width:200px}
+.alarm-msg:empty{display:none}
+.alarm-msg{font-size:14px;line-height:20px}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}

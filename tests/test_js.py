@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
-@pytest.mark.parametrize("f", ["static/app.js", "static/chart.js", "functions/api/clicks/[[path]].js"])
+@pytest.mark.parametrize("f", ["static/app.js", "static/chart.js", "functions/api/clicks/[[path]].js", "functions/api/alerts/[[path]].js"])
 def test_scripts_parse(f):
     src = ROOT / f
     if f.startswith("functions/"):  # an ES module: check it as one

@@ -571,6 +571,8 @@ class Site:
                    lead="Parfums die vandaag onder hun gemiddelde prijs zitten, op hun laagste prijs ooit, of waar je flink bespaart door de goedkoopste winkel te kiezen.",
                    desc=f"De beste parfumdeals van vandaag in {loc['country_name']}: onder de gemiddelde prijs, laagste prijs ooit en de grootste prijsverschillen tussen winkels.", **ctx)
         self.write(f"/{code}/zoeken/", "search.html", indexable=False, alternates=self.alts("zoeken/"), brands=brand_list, **ctx)
+        self.write(f"/{code}/alarm-bevestigd/", "alarm.html", indexable=False, alternates=self.alts("alarm-bevestigd/"), done=True, **ctx)
+        self.write(f"/{code}/alarm-gestopt/", "alarm.html", indexable=False, alternates=self.alts("alarm-gestopt/"), done=False, **ctx)
         for rel, tpl in (("hoe-we-vergelijken/", "how.html"), ("privacy/", "privacy.html"), ("juridische-info/", "legal.html")):
             self.write(f"/{code}/{rel}", tpl, indexable=True, alternates=self.alts(rel), company=company_info(self.cfg),
                        shops_all=sorted({s["name"] for s in self.shops.values() if country in s["countries"]}, key=str.lower), **ctx)

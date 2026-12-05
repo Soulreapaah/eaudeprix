@@ -287,6 +287,86 @@ document.querySelectorAll('[data-row]').forEach(sec => {
   dlg.addEventListener('close', stop);
 })();
 
+// ---------- price alerts (functions/api/alerts): the form only shows when sending works ----------
+(() => {
+  const API = (document.documentElement.dataset.root || '').replace(/\/+$/, '') + '/api/alerts';
+  const ERR = {
+    email: 'Vul een geldig e-mailadres in.',
+    target: 'Vul een prijs in tussen € 1 en € 10.000.',
+    limit: 'Je hebt al 25 alarmen op dit adres. Stop er eerst een paar via de link in je mails.',
+    busy: 'Het is even te druk. Probeer het over een uur opnieuw.',
+    unavailable: 'Prijsalarmen werken even niet. Probeer het later opnieuw.',
+    mail_failed: 'We konden de bevestigingsmail niet versturen. Probeer het later opnieuw.',
+    network: 'Geen verbinding. Controleer je internet en probeer het opnieuw.',
+    other: 'Er ging iets mis. Probeer het later opnieuw.'
+  };
+  const wraps = document.querySelectorAll('.js-alerts-wrap');
+  if (wraps.length) {
+    fetch(API + '/ping', {headers: {accept: 'application/json'}, cache: 'no-store', credentials: 'same-origin'})
+      .then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.ok === true) wraps.forEach(w => { w.hidden = false; }); }).catch(() => {});
+  }
+  if (new URLSearchParams(location.search).get('fout') === '1') {
+    document.querySelectorAll('[data-alert-fout]').forEach(el => { el.hidden = false; });
+    document.querySelectorAll('[data-alert-ok]').forEach(el => { el.hidden = true; });
+  }
+  // '19,99', '19.99', '1.234,56', '€ 20' -> number or null
+  const parseEuro = v => {
+    let s = String(v || '').replace(/[^\d,.]/g, '');
+    if (!s) return null;
+    if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (s.includes(',')) { const i = s.lastIndexOf(','), tail = s.slice(i + 1); s = tail.length <= 2 ? s.slice(0, i).replace(/,/g, '') + '.' + tail : s.replace(/,/g, ''); }
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    const n = Number(s);
+    return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+  };
+  document.querySelectorAll('form.js-alert-form').forEach(form => {
+    const el = form.elements, msg = form.querySelector('.js-alert-msg'), btn = form.querySelector('button[type="submit"]');
+    const label = btn ? btn.innerHTML : '', box = form.querySelector('.js-alert-target');
+    let done = false;
+    const mode = () => (el.mode && el.mode.value) || 'any';
+    const sync = () => { if (box) box.hidden = mode() !== 'target'; };
+    const say = (text, ok) => { if (!msg) return; msg.textContent = text; msg.classList.toggle('err', ok === false); msg.classList.toggle('hint', ok === true); };
+    const reopen = () => { if (done && btn) { done = false; btn.disabled = false; btn.innerHTML = label; } };
+    form.addEventListener('change', e => { if (e.target && e.target.name === 'mode') { sync(); if (mode() === 'target' && el.target) el.target.focus(); } reopen(); });
+    form.addEventListener('input', reopen);
+    sync();
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const d = form.dataset;
+      const body = {email: el.email ? el.email.value.trim() : '', lc: d.lc, n: d.n, name: d.name, mode: mode(), target: null,
+                    stock: Boolean(el.stock && el.stock.checked), website: el.website ? el.website.value : ''};
+      const base = parseFloat(d.base);
+      if (Number.isFinite(base) && base > 0) body.base = base;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email)) { say(ERR.email, false); if (el.email) el.email.focus(); return; }
+      if (body.mode === 'target') {
+        const t = parseEuro(el.target ? el.target.value : '');
+        if (t === null || t < 1 || t > 10000) { say(ERR.target, false); if (el.target) el.target.focus(); return; }
+        body.target = t;
+      }
+      if (btn) btn.disabled = true;
+      form.setAttribute('aria-busy', 'true');
+      say('Even geduld…');
+      try {
+        const r = await fetch(API, {method: 'POST', headers: {'content-type': 'application/json', accept: 'application/json'}, body: JSON.stringify(body), credentials: 'same-origin'});
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok) {
+          say('Bijna klaar: bevestig je alarm via de link in de mail die we je net stuurden.', true);
+          form.reset(); sync(); done = true;
+          if (btn) { btn.disabled = true; btn.textContent = 'Verstuurd: check je mailbox'; }
+        } else {
+          const key = j.error === 'invalid' ? j.field : j.error;
+          say(Object.hasOwn(ERR, key) ? ERR[key] : ERR.other, false);
+        }
+      } catch (_) {
+        say(ERR.network, false);
+      } finally {
+        if (btn && !done) btn.disabled = false;
+        form.removeAttribute('aria-busy');
+      }
+    });
+  });
+})();
+
 // click-outs: counted anonymously (shop, country, kind of page, EAN); no cookie, no identifier. See /api/clicks.
 (() => {
   if (!navigator.sendBeacon) return;

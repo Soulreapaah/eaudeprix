@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}{{ 'Alarm bevestigd' if done else 'Alarm gestopt' }} | {{ site.name }}{% endblock %}
+{% block description %}Je prijsalarm bij {{ site.name }}.{% endblock %}
+{% block content %}
+<div class="page-card">
+  {% if done %}
+  <h1 class="h-page">Je prijsalarm staat aan</h1>
+  <p class="lead">We mailen je zodra je alarm afgaat. In elke mail staat een link om het te stoppen.</p>
+  {% else %}
+  <div data-alert-ok>
+    <h1 class="h-page">Je prijsalarm is gestopt</h1>
+    <p class="lead">Je krijgt voor dit alarm geen mails meer en we hebben het gewist. Was dat een vergissing? Zet het opnieuw aan op de pagina van het parfum.</p>
+  </div>
+  <div data-alert-fout hidden>
+    <h1 class="h-page">Deze link werkt niet meer</h1>
+    <p class="lead">De link is verlopen of het alarm bestond al niet meer. Zet het alarm gewoon opnieuw aan op de pagina van het parfum.</p>
+  </div>
+  {% endif %}
+  <p class="mt"><a class="btn" href="{{ url('/' ~ loc.code ~ '/') }}">Naar de startpagina{{ icon('arrow') }}</a></p>
+</div>
+{% endblock %}

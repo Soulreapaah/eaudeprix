@@ -100,6 +100,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ALERTS_ADMIN_SECRET: ${{ secrets.ALERTS_ADMIN_SECRET }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}   # prijsalarmen: zet Brevo klaar voor alarm@eaudeprix.com
         run: python -m eaudeprix.cloud
 
       - name: Site bouwen
@@ -131,8 +132,20 @@ jobs:
         continue-on-error: true
         env:
           ALERTS_ADMIN_SECRET: ${{ secrets.ALERTS_ADMIN_SECRET }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}   # the key to the counts is derived from it (cloud.py)
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}                 # the key to the counts is derived from it, else from
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}   # the Cloudflare token (as in cloud.py)
         run: python -m eaudeprix.clicks
+
+      # Prijsalarmen per mail via Brevo, na de publicatie. Zonder BREVO_API_KEY gebeurt er niets (en zie je geen formulier).
+      - name: Prijsalarmen versturen
+        if: env.HAS_CF == 'true' && github.event_name != 'push'
+        continue-on-error: true
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          ALERT_FROM: ${{ vars.ALERT_FROM }}
+          ALERTS_ADMIN_SECRET: ${{ secrets.ALERTS_ADMIN_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python -m eaudeprix.alerts --dist dist
 
       - name: Data bewaren
         if: always()
